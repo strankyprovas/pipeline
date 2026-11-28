@@ -24,6 +24,7 @@ from generator import save_demo
 from website_analyzer import assess_website
 import hashlib
 from ai_email import generate_ai_email, generate_assistant_email
+from instituce import je_instituce
 from gmail_draft import create_draft
 
 # ─── Dávkový push na GitHub Pages ────────────────────────────────────────────
@@ -285,6 +286,13 @@ def process_restaurants(city="Praha", target=5, used_domains: set | None = None,
         # 1a2. Tvrdě vyloučené adresy (klienti, opt-out, dřívější špatné zacílení)
         if email.lower() in {e.lower() for e in NEVER_CONTACT_EMAILS}:
             print(f"  🚫 Adresa {email} je na seznamu NIKDY NEKONTAKTOVAT – přeskakuji\n")
+            continue
+
+        # 1a3. Instituce (školy, nemocnice, úřady) – o webu tam nerozhoduje
+        # příjemce mailu a nabídku spíš nahlásí jako spam.
+        _duvod_inst = je_instituce(name, email, website)
+        if _duvod_inst:
+            print(f"  🏛️  Instituce, neoslovujeme – {_duvod_inst}\n")
             continue
 
         # 1b. MX kontrola – doména musí přijímat poštu

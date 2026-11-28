@@ -5,6 +5,7 @@ Použití: venv/bin/python3 send_drafts.py
          venv/bin/python3 send_drafts.py --dry-run    # jen vypíše, nic neposílá
 """
 import argparse
+from instituce import je_instituce
 import base64
 import os
 import re
@@ -163,6 +164,29 @@ def _m365_accounts():
             ucty = [(u, p)] * vaha_hl + ucty
         _M365_ACCOUNTS = ucty
     return _M365_ACCOUNTS
+
+
+_OUTREACH_PREDMETY = (
+    "připravil jsem vám ukázku", "zákazníci vás hledají", "váš nový web je hotový",
+    "odpovědi na e-maily připravené za vás", "připomínám – demo", "poslední zpráva – ukázku",
+)
+
+
+def _je_outreach(predmet):
+    """True jen pro strojové oslovovací maily (podle předmětu), ne pro ruční poštu."""
+    p = (predmet or "").strip().lower()
+    if p.startswith(("re:", "fwd:", "fw:")):
+        return False
+    return any(k in p for k in _OUTREACH_PREDMETY)
+
+
+def _nazev_z_predmetu(predmet):
+    """Z předmětu „Název podniku – připravil jsem vám ukázku webu" vytáhne název."""
+    p = predmet or ""
+    for oddel in (" – připravil", " - připravil", "demo stránka pro ", "ukázku pro "):
+        if oddel in p:
+            return p.split(oddel)[0] if "připravil" in oddel else p.split(oddel)[1].split(" příští")[0]
+    return ""
 
 
 def _od_koho(user):
@@ -417,6 +441,21 @@ def main():
             print(f"[{ts}] [{i}/{len(drafts)}] 🚫 Vlastní adresa, nikdy neodesílat → {to}")
             skipped_count += 1
             continue
+
+        # Instituce (školy, nemocnice, úřady) neoslovujeme. Platí JEN pro strojově
+        # vyrobené oslovovací drafty — ruční poštu (odpovědi klientům) to nesmí
+        # zastavit. Draft se rovnou maže, jinak by ucpával frontu.
+        if _je_outreach(subject):
+            _duvod_inst = je_instituce(_nazev_z_predmetu(subject), to_email)
+            if _duvod_inst:
+                print(f"[{ts}] [{i}/{len(drafts)}] 🏛️  Instituce, neoslovujeme ({_duvod_inst}) — mažu draft → {to}")
+                if not args.dry_run:
+                    try:
+                        service.users().drafts().delete(userId="me", id=draft_id).execute()
+                    except Exception as e:
+                        print(f"           ⚠️  Smazání selhalo: {e}")
+                skipped_count += 1
+                continue
 
         # Přeskoč chráněné podniky (již mají web od nás)
         if to_email in EXCLUDED_EMAILS or any(kw in to_email for kw in EXCLUDED_KEYWORDS):
