@@ -25,6 +25,7 @@ from website_analyzer import assess_website
 import hashlib
 from ai_email import generate_ai_email, generate_assistant_email
 from instituce import je_instituce
+from obor import nesedi_obor
 from gmail_draft import create_draft
 
 # ─── Dávkový push na GitHub Pages ────────────────────────────────────────────
@@ -203,6 +204,13 @@ def process_restaurants(city="Praha", target=5, used_domains: set | None = None,
         _hit = next((w for w in _blocked_words if w in name_lower), None)
         if _hit:
             print(f"  🚫 Název obsahuje '{_hit}' – neodpovídá oboru {industry}, přeskakuji\n")
+            continue
+
+        # Firma podle názvu/webu patří do jiného oboru (fulltext katalogu
+        # přimíchává truhlářství k penzionům, ORL k logopedům apod.)
+        _duvod_obor = nesedi_obor(industry, name, place.get("website", "") or "")
+        if _duvod_obor:
+            print(f"  🚫 Nepatří do oboru {industry}: {_duvod_obor} – přeskakuji\n")
             continue
 
         # OSM data – vše je už v place dict (žádný druhý API call)
