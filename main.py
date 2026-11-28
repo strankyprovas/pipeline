@@ -141,22 +141,6 @@ def process_restaurants(city="Praha", target=5, used_domains: set | None = None,
     )
     print(f"  Nalezeno {len(places)} podniků k prověření (OSM)\n")
 
-    # Doplň výsledky z Firmy.cz (lepší pokrytí emailů/telefonů)
-    try:
-        from firmy_scraper import search_businesses_firmy_sync
-        # Vyšší limit kvůli zaplněné databázi – hodně nálezů se přeskočí jako duplicity
-        firmy_limit = min(30, max(target * 5, 20))
-        print(f"  🔍 Firmy.cz: načítám až {firmy_limit} podniků...", flush=True)
-        firmy_places = search_businesses_firmy_sync(city, industry, max_results=firmy_limit)
-        print(f"  Firmy.cz: {len(firmy_places)} podniků\n", flush=True)
-        # Firmy.cz PRVNÍ – mají přímé emaily, zpracujeme je dřív než OSM
-        places = firmy_places + places
-    except Exception as e:
-        import traceback
-        print(f"  ⚠️  Firmy.cz scraping selhal: {e}", flush=True)
-        traceback.print_exc()
-
-    print(f"  Celkem {len(places)} podniků k prověření (OSM + Firmy.cz)\n", flush=True)
 
     # Připoj Google Sheet
     sheet = None
@@ -178,6 +162,26 @@ def process_restaurants(city="Praha", target=5, used_domains: set | None = None,
             print(f"  Cache: {len(sheet_emails)} emailů, {len(sheet_names)} názvů\n")
         except Exception as e:
             print(f"  ⚠️  Cache selhala ({e}), pokračuji bez cache\n")
+
+    # Firmy.cz až PO načtení databáze: známé firmy se přeskočí už ve výpisu
+    # a hledání pokračuje na další stránky, místo aby vracelo pořád totéž.
+    # Doplň výsledky z Firmy.cz (lepší pokrytí emailů/telefonů)
+    try:
+        from firmy_scraper import search_businesses_firmy_sync
+        # Vyšší limit kvůli zaplněné databázi – hodně nálezů se přeskočí jako duplicity
+        firmy_limit = min(30, max(target * 5, 20))
+        print(f"  🔍 Firmy.cz: načítám až {firmy_limit} podniků...", flush=True)
+        firmy_places = search_businesses_firmy_sync(city, industry, max_results=firmy_limit,
+                                                    skip_names=sheet_names)
+        print(f"  Firmy.cz: {len(firmy_places)} podniků\n", flush=True)
+        # Firmy.cz PRVNÍ – mají přímé emaily, zpracujeme je dřív než OSM
+        places = firmy_places + places
+    except Exception as e:
+        import traceback
+        print(f"  ⚠️  Firmy.cz scraping selhal: {e}", flush=True)
+        traceback.print_exc()
+
+    print(f"  Celkem {len(places)} podniků k prověření (OSM + Firmy.cz)\n", flush=True)
 
     results = []
     demos_done = 0

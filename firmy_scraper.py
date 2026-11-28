@@ -172,9 +172,15 @@ async def search_businesses_firmy(
     industry: str = "restaurace",
     max_results: int = 20,
     check_details: bool = True,
+    skip_names: Optional[set] = None,
 ) -> list[dict]:
     """
     Prohledá Firmy.cz a vrátí podniky ve formátu kompatibilním s main.py.
+
+    skip_names: názvy (malými písmeny), které už máme v databázi. Přeskočí se
+    hned ve výpisu a listuje se dál, dokud se nenasbírá max_results NOVÝCH
+    firem. Bez toho se u větších měst vracelo pořád stejných prvních 30
+    výsledků, všechny už oslovené, a hlouběji se běh nikdy nedostal.
 
     Args:
         city: Název města (např. "Praha", "Brno")
@@ -225,16 +231,20 @@ async def search_businesses_firmy(
 
         logger.info(f"Firmy.cz {industry}/{city}: {pages_total} stránek")
 
-        for page_num in range(1, pages_total + 1):
-            if len(businesses) >= max_results:
-                break
+        zname = skip_names or set()
+        preskoceno_znamych = 0
+        videno: set = set()
+        # Další výsledky se NEDAJÍ načíst adresou &page=N (web vrátí zase první
+        # stránku — proto pipeline do 28. 11. 2026 viděla jen prvních 14 firem
+        # na město a zbytek hlásila jako duplicity). Funguje jen tlačítko
+        # „Načíst další firmy“, které výsledky přidává do stránky. První klik
+        # přesměruje na souhlas s cookies, po odkliknutí se vrátí na 2. stránku.
+        MAX_KLIKU = 14
+        kliku = 0
 
-            if page_num > 1:
-                page_url = f"{FIRMY_BASE}/?q={query}&page={page_num}"
-                await page.goto(page_url, wait_until="domcontentloaded", timeout=25000)
-                await page.wait_for_timeout(3000)
-
+        while True:
             articles = await page.query_selector_all("article.premiseBox")
+            novych_v_kole = 0
             for art in articles:
                 if len(businesses) >= max_results:
                     break
@@ -243,6 +253,14 @@ async def search_businesses_firmy(
                 h3 = await art.query_selector("h3")
                 name = (await h3.inner_text()).strip() if h3 else ""
                 if not name:
+                    continue
+                klic = name.lower()
+                if klic in videno:
+                    continue
+                videno.add(klic)
+                novych_v_kole += 1
+                if klic in zname:
+                    preskoceno_znamych += 1
                     continue
 
                 # Adresa
@@ -265,6 +283,11 @@ async def search_businesses_firmy(
                     ):
                         website = href
 
+                # Bez odkazu na detail firmy jde o reklamu na zboží vloženou
+                # mezi výsledky (např. nabídka telefonu), ne o firmu.
+                if not detail_url:
+                    continue
+
                 biz = {
                     "name": name,
                     "address": address,
@@ -282,6 +305,32 @@ async def search_businesses_firmy(
                     "_detail_url": detail_url,
                 }
                 businesses.append(biz)
+
+            if len(businesses) >= max_results or kliku >= MAX_KLIKU:
+                break
+            # Kolo nepřineslo nic nového → jsme na konci výsledků
+            if kliku > 0 and novych_v_kole == 0:
+                break
+            dalsi = await page.query_selector('a:has-text("Načíst další firmy")')
+            if not dalsi:
+                break
+            try:
+                await dalsi.scroll_into_view_if_needed(timeout=5000)
+                await dalsi.click(timeout=8000)
+                await page.wait_for_timeout(2500)
+                if "cmp.seznam.cz" in page.url or "souhlas" in page.url:
+                    await _accept_consent(page)
+                    await page.wait_for_timeout(4000)
+            except Exception as e:
+                logger.warning(f"Načtení dalších firem selhalo ({industry}/{city}): {e}")
+                break
+            kliku += 1
+
+        logger.info(f"Firmy.cz {industry}/{city}: {kliku} doplnění, viděno {len(videno)} firem")
+
+        if preskoceno_znamych:
+            print(f"  Firmy.cz: {preskoceno_znamych} už známých firem přeskočeno ve výpisu, "
+                  f"nových {len(businesses)}", flush=True)
 
     except Exception as e:
         logger.error(f"Chyba při scraping listingu {industry}/{city}: {e}")
@@ -334,6 +383,7 @@ def search_businesses_firmy_sync(
     industry: str = "restaurace",
     max_results: int = 20,
     check_details: bool = True,
+    skip_names: Optional[set] = None,
 ) -> list[dict]:
     """
     Synchronní wrapper pro search_businesses_firmy().
@@ -342,7 +392,7 @@ def search_businesses_firmy_sync(
     import asyncio
 
     async def _run():
-        results = await search_businesses_firmy(city, industry, max_results, check_details)
+        results = await search_businesses_firmy(city, industry, max_results, check_details, skip_names)
         await close()   # explicitně zavři browser před ukončením loopu
         return results
 

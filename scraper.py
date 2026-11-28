@@ -52,7 +52,6 @@ out body center {limit};
     # ⚠️ User-Agent je POVINNÝ: bez něj vrací overpass-api.de 406 Not Acceptable.
     overpass_servers = [
         "https://overpass-api.de/api/interpreter",
-        "https://overpass.openstreetmap.fr/api/interpreter",
         "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
         "https://overpass.osm.ch/api/interpreter",
         "https://overpass.kumi.systems/api/interpreter",
@@ -60,12 +59,14 @@ out body center {limit};
     ]
     data = None
     empty_ok = False  # server odpověděl korektně, jen tam nic není (řídké obory/malé obce)
-    # 2 kola – přetížené servery (504/429) často projdou na druhý pokus
-    for attempt in range(2):
+    # 28. 11. 2026: jen 1 kolo a kratší timeout. Z GitHub runnerů Overpass selhal
+    # v 310 z 379 měst (403/502/504) a čekání na něj ubíralo čas na města.
+    # openstreetmap.fr vyřazen, vrací runnerům trvale 403.
+    for attempt in range(1):
         for server in overpass_servers:
             try:
                 resp = requests.post(server, data=query,
-                                     headers=_OSM_HEADERS, timeout=90)
+                                     headers=_OSM_HEADERS, timeout=30)
                 if resp.status_code == 200 and resp.content:
                     candidate = resp.json()
                     if candidate.get("elements"):
