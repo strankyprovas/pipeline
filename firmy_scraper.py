@@ -117,16 +117,30 @@ async def _scrape_detail(context, detail_url: str) -> dict:
     async def _extract():
         # Web – pouze z data-dot="show-website", vyhni se social sítím
         SOCIAL_DOMAINS = ["facebook", "instagram", "linkedin", "twitter", "tiktok", "youtube"]
-        web_el = await page.query_selector('[data-dot="show-website"]')
-        if web_el:
+        # Odkaz má tvar https://web-firmy.cz/?utm_source=firmy.cz&… — posuzuje se
+        # proto jen doména, ne celá adresa. (Do 29. 11. 2026 se kvůli tomu
+        # „firmy.cz“ v parametrech zahodil každý web a firmy s vlastním webem
+        # dostávaly nabídku „nemáte web“.)
+        from urllib.parse import urlsplit
+        # Rezervační systémy a katalogy nejsou web firmy.
+        CIZI_DOMENY = SOCIAL_DOMAINS + ["firmy.cz", "seznam.cz", "mapy.", "reservanto", "reservio",
+                                        "booking.com", "google.", "bookio", "restu.cz", "e-chalupy",
+                                        "megaubytko", "hotel.cz", "airbnb"]
+        for web_el in await page.query_selector_all('[data-dot="show-website"]'):
             href = await web_el.get_attribute("href") or ""
             text = (await web_el.inner_text()).strip()
             url = href if href.startswith("http") else text
-            # Odfiltruj social sítě a firmy.cz
-            if url and not any(x in url.lower() for x in SOCIAL_DOMAINS + ["firmy.cz"]):
-                if not url.startswith("http"):
-                    url = "https://" + url.lstrip("/")
-                result["website"] = url
+            if not url:
+                continue
+            if not url.startswith("http"):
+                url = "https://" + url.lstrip("/")
+            casti = urlsplit(url)
+            host = (casti.hostname or "").lower()
+            if not host or any(x in host for x in CIZI_DOMENY):
+                continue
+            # bez sledovacích parametrů; cesta zůstává (web může být v podsložce)
+            result["website"] = f"{casti.scheme}://{casti.netloc}{casti.path}".rstrip("/")
+            break
 
         # Email
         email_el = await page.query_selector('[data-dot="e-mail"]')
