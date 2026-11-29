@@ -29,6 +29,7 @@ from email.utils import formataddr
 from config import REPLY_TO, SENDER_EMAIL
 from email_template import industry_subpage
 from gmail_draft import create_draft, get_gmail_service
+from nedorucenky import je_nedorucenka, rozbor_nedorucenky, je_automaticka_odpoved
 from email_template import SENDER_NAME, SENDER_COMPANY, SENDER_WEBSITE
 
 ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY", "")
@@ -104,6 +105,7 @@ def sync_replies(sheet, window_days: int = 60, max_pages: int = 20) -> int:
     stav_col = HEADERS.index("Stav") + 1
 
     senders = set()
+    automatickych = 0
     page_token = None
     try:
         for _ in range(max_pages):  # strop, ať se z toho nestane nekonečné stránkování
@@ -115,14 +117,22 @@ def sync_replies(sheet, window_days: int = 60, max_pages: int = 20) -> int:
             for mid in ids:
                 msg = service.users().messages().get(
                     userId="me", id=mid, format="metadata",
-                    metadataHeaders=["From"],
+                    metadataHeaders=["From", "Subject", "Auto-Submitted"],
                 ).execute()
-                for h in msg.get("payload", {}).get("headers", []):
-                    if h.get("name", "").lower() == "from":
-                        addr = h.get("value", "")
-                        if "<" in addr:
-                            addr = addr.split("<", 1)[1].split(">", 1)[0]
-                        senders.add(addr.strip().lower())
+                hl = {h.get("name", "").lower(): h.get("value", "")
+                      for h in msg.get("payload", {}).get("headers", [])}
+                # Automatická odpověď („jsem na dovolené“, „děkujeme za zprávu“)
+                # není odpověď klienta: kontakt má dál dostat připomínku
+                # a nemá se počítat do odezvy.
+                if je_automaticka_odpoved(hl.get("subject", ""), hl.get("auto-submitted", ""),
+                                          hl.get("from", "")):
+                    automatickych += 1
+                    continue
+                addr = hl.get("from", "")
+                if addr:
+                    if "<" in addr:
+                        addr = addr.split("<", 1)[1].split(">", 1)[0]
+                    senders.add(addr.strip().lower())
             page_token = resp.get("nextPageToken")
             if not page_token:
                 break
@@ -130,7 +140,8 @@ def sync_replies(sheet, window_days: int = 60, max_pages: int = 20) -> int:
         print(f"⚠️  Nepodařilo se načíst příchozí poštu: {e}")
         return 0
 
-    print(f"  (prošel jsem {len(senders)} odesílatelů z pošty za posledních {window_days} dní)")
+    print(f"  (prošel jsem {len(senders)} odesílatelů z pošty za posledních {window_days} dní, "
+          f"{automatickych} automatických odpovědí přeskočeno)")
 
     for email_addr, row_idx in pending.items():
         if email_addr not in senders:
@@ -138,12 +149,118 @@ def sync_replies(sheet, window_days: int = 60, max_pages: int = 20) -> int:
         try:
             sheet.update_cell(row_idx, odpov_col, "ano")
             sheet.update_cell(row_idx, stav_col, "odpověděl")
-            print(f"  ✅ Odpověď od: {email_addr}")
+            # do veřejného logu jen doména, ne celá adresa
+            print(f"  ✅ Odpověď od: …@{email_addr.split('@')[-1]}")
             updated += 1
         except Exception as e:
             print(f"  ⚠️  Zápis do Sheetu selhal pro {email_addr}: {e}")
 
     return updated
+
+
+def _text_zpravy(payload: dict) -> str:
+    """Poskládá čitelný text ze všech částí zprávy (tělo, hlášení o doručení)."""
+    kusy = []
+
+    def projdi(cast):
+        mt = (cast.get("mimeType") or "").lower()
+        data = (cast.get("body") or {}).get("data")
+        if data and (mt.startswith("text/") or mt.startswith("message/")):
+            try:
+                kusy.append(base64.urlsafe_b64decode(data + "=" * (-len(data) % 4))
+                            .decode("utf-8", "replace"))
+            except Exception:
+                pass
+        for dalsi in cast.get("parts") or []:
+            projdi(dalsi)
+
+    projdi(payload or {})
+    return "\n".join(kusy)
+
+
+def sync_bounces(sheet, window_days: int = 10, max_zprav: int = 300) -> int:
+    """
+    Projde nedoručenky (i ve Spamu, kam je Gmail často řadí) a kontakty
+    s trvale nedoručitelnou adresou označí v Sheetu stavem „nedoručeno“.
+    Připomínky berou jen stav osloveno / follow_up_odesl, takže na mrtvou
+    adresu už nic dalšího neodejde. Vrací počet nově označených.
+
+    Odmítnutí kvůli filtru nebo formátu (5.7.x) kontakt NEoznačuje — adresa
+    žije, chyba je na naší straně; jen se vypíše počet jako varování.
+    """
+    try:
+        records = _records(sheet)
+    except Exception as e:
+        print(f"❌ Chyba čtení Sheetu: {e}")
+        return 0
+    cekajici = {
+        r["Email"].lower(): i + 2
+        for i, r in enumerate(records)
+        if r.get("Stav", "").strip() in ("osloveno", "follow_up_odesl", "follow_up2_odesl", "visit_followup")
+        and not r.get("Odpověděl", "").strip()
+        and r.get("Email", "").strip()
+    }
+    if not cekajici:
+        return 0
+    try:
+        service = get_gmail_service()
+    except Exception as e:
+        print(f"⚠️  Gmail API nedostupné: {e}")
+        return 0
+
+    dotaz = (f"newer_than:{window_days}d {{from:mailer-daemon from:postmaster "
+             f"subject:undeliverable subject:\"failure notice\" subject:\"delivery status notification\" "
+             f"subject:rejected subject:\"returned mail\" subject:nedoručitelné}}")
+    ids, page_token = [], None
+    try:
+        while len(ids) < max_zprav:
+            resp = service.users().messages().list(
+                userId="me", q=dotaz, maxResults=100, pageToken=page_token,
+                includeSpamTrash=True,
+            ).execute()
+            ids += [m["id"] for m in resp.get("messages", [])]
+            page_token = resp.get("nextPageToken")
+            if not page_token:
+                break
+    except Exception as e:
+        print(f"⚠️  Nepodařilo se načíst nedoručenky: {e}")
+        return 0
+
+    stav_col = HEADERS.index("Stav") + 1
+    trvale, odmitnuto, docasne = {}, set(), set()
+    for mid in ids[:max_zprav]:
+        try:
+            msg = service.users().messages().get(userId="me", id=mid, format="full").execute()
+        except Exception:
+            continue
+        payload = msg.get("payload", {})
+        hl = {h.get("name", "").lower(): h.get("value", "") for h in payload.get("headers", [])}
+        if not je_nedorucenka(hl.get("from", ""), hl.get("subject", "")):
+            continue
+        text = (msg.get("snippet") or "") + "\n" + _text_zpravy(payload)
+        for adresa, druh in rozbor_nedorucenky(text, cekajici.keys()).items():
+            if druh == "trvala":
+                trvale[adresa] = cekajici[adresa]
+            elif druh == "odmitnuto":
+                odmitnuto.add(adresa)
+            else:
+                docasne.add(adresa)
+
+    oznaceno = 0
+    for adresa, radek in trvale.items():
+        try:
+            sheet.update_cell(radek, stav_col, "nedoručeno")
+            # do veřejného logu jen doména, ne celá adresa
+            print(f"  📪 Nedoručitelné (@{adresa.split('@')[-1]}) → stav nedoručeno")
+            oznaceno += 1
+        except Exception as e:
+            print(f"  ⚠️  Zápis do Sheetu selhal: {e}")
+    print(f"  (nedoručenek {len(ids)}; trvale nedoručitelných {len(trvale)}, "
+          f"dočasných {len(docasne)}, odmítnutých filtrem {len(odmitnuto)})")
+    if len(odmitnuto) >= 5:
+        print(f"::warning::{len(odmitnuto)} mailů odmítl filtr příjemce (5.7.x) — zkontrolovat "
+              f"hlavičky a pověst odesílací domény.")
+    return oznaceno
 
 
 def get_followup_candidates(sheet, days: int = 5, max_days: int = 30) -> list[dict]:
@@ -538,6 +655,15 @@ if __name__ == "__main__":
         print(f"  🎉 {new_replies} nových odpovědí zaznamenáno do Sheetu\n")
     else:
         print(f"  (žádné nové odpovědi)\n")
+
+    print("📪 Kontroluji nedoručenky...")
+    try:
+        nedorucenych = sync_bounces(sheet)
+        if nedorucenych:
+            print(f"  {nedorucenych} kontaktů označeno jako nedoručeno — připomínky jim už nepůjdou\n")
+    except Exception as e:
+        # Nedoručenky jsou doplněk; kvůli chybě v nich nesmí spadnout připomínky.
+        print(f"  ⚠️  Kontrola nedoručenek selhala: {e}\n")
 
     if args.sync_only:
         # Tenhle blok běží na úrovni modulu (`if __name__ == "__main__":`),
