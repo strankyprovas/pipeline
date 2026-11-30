@@ -87,7 +87,36 @@ class Segment:
         self.follow_upy = 0
 
 
-def analyzuj(hlavicky: list[str], radky: list[list[str]]) -> dict:
+def nacti_navstivena_dema() -> set:
+    """Adresy dem, která si někdo otevřel (beacon v demu → track/visits.php).
+
+    Od 10/2026 vede odkaz v mailu přímo na demo (bez přesměrování přes Apps
+    Script), takže značky „klik …" v Sheetu už nevznikají a report ukazoval
+    0 prokliků. Návštěvy se měří beaconem přímo v demu — bereme je odtud.
+    Bez TRACK_KEY vrátí prázdnou množinu a report jede jako dřív.
+    """
+    key = os.environ.get("TRACK_KEY", "")
+    if not key:
+        return set()
+    try:
+        import requests
+        r = requests.get("https://strankyprovas.cz/track/visits.php",
+                         params={"k": key}, timeout=30)
+        data = r.json()
+        if not data.get("ok"):
+            print("⚠️  visits.php vrátil ok=false – návštěvy dem do reportu nezapočítám")
+            return set()
+        return {"https://strankyprovas.github.io/" + v.get("slug", "").strip("/") + "/"
+                for v in data.get("visits", [])
+                if v.get("slug") and not v["slug"].startswith("test/")}
+    except Exception as e:
+        print(f"⚠️  Návštěvy dem se nepodařilo načíst ({type(e).__name__}) – pokračuji bez nich")
+        return set()
+
+
+def analyzuj(hlavicky: list[str], radky: list[list[str]], navstivena: set = None) -> dict:
+    navstivena = navstivena or set()
+    i_demo = _sloupec(hlavicky, "Demo URL")
     i_datum = _sloupec(hlavicky, "Datum emailu")
     i_stav = _sloupec(hlavicky, "Stav")
     i_mesto = _sloupec(hlavicky, "Město")
@@ -141,6 +170,11 @@ def analyzuj(hlavicky: list[str], radky: list[list[str]]) -> dict:
                 else:
                     otevrel = True
                 kde_znacky[typ][hlavicky[idx] if idx < len(hlavicky) else f"sl. {idx}"] += 1
+        if not proklik and navstivena:
+            demo = bunka(r, i_demo).rstrip("/") + "/"
+            if demo in navstivena:
+                proklik = True
+                kde_znacky["klik"]["beacon v demu"] += 1
         follow_up = bool(bunka(r, i_fup)) or stav == "follow_up_odesl"
 
         obor = bunka(r, i_odvetvi) or "(nevyplněno)"
@@ -229,7 +263,7 @@ def sestav_report(data: dict, min_vzorek: int) -> str:
         f"- **Odesláno mailů:** {c.odeslano}",
         f"- **Odpovědí:** {c.odpovedi} → **odezva {odezva:.2f} %** "
         f"(95% interval {dolni:.2f}–{horni:.2f} %)",
-        f"- **Prokliků na demo:** {c.prokliky} "
+        f"- **Prokliků na demo (do 9/2026 klik v mailu, od 10/2026 návštěva dema):** {c.prokliky} "
         f"({c.prokliky / c.odeslano * 100:.2f} %)" if c.odeslano else "",
         f"- **Otevření (pixel):** {c.otevreni} – "
         "měřeno nespolehlivě, Gmail i Seznam obrázky proxují, ber jen orientačně",
@@ -288,7 +322,9 @@ def main():
         print("Sheet je prázdný.")
         return 1
 
-    report = sestav_report(analyzuj(hlavicky, radky), args.min_vzorek)
+    navstivena = nacti_navstivena_dema()
+    print(f"👀 Navštívených dem z beaconu: {len(navstivena)}")
+    report = sestav_report(analyzuj(hlavicky, radky, navstivena), args.min_vzorek)
     print(report)
 
     if args.out:

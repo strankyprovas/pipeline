@@ -53,6 +53,8 @@ jobs:
       - name: Spočítej odezvu
         env:
           MIN_VZOREK: ${{ github.event.inputs.min_vzorek || '100' }}
+          # návštěvy dem z beaconu (strankyprovas.cz/track/visits.php)
+          TRACK_KEY: ${{ secrets.TRACK_KEY }}
         run: |
           set -euo pipefail
           echo "REPORT_FILE=reports/outreach-$(date -u +%F).md" >> "$GITHUB_ENV"
