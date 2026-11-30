@@ -620,11 +620,38 @@ def _web_z_katalogu(profil_url: str) -> str:
     return ""
 
 
-def discover_website(name: str, city: str = "", fb_url: str = "") -> str:
+def _misto_sedi(html: str, city: str, phone: str) -> bool:
+    """Stránka patří podniku v daném městě: je na ní jeho telefon nebo název města.
+
+    Samotná shoda názvu nestačí — „Studio Spirit" sedělo na cizí
+    spiritcoaching.cz přes jediné slovo „spirit" (30. 11. 2026).
+    """
+    cisla = re.sub(r"\D", "", phone or "")[-9:]
+    if len(cisla) == 9 and cisla in re.sub(r"[^0-9]", "", html[:200000]):
+        return True
+    # „Praha 4", „Brno-střed" → „praha", „brno"
+    mesto = re.split(r"[\s\-–,/]+\d|[-–,/(]", _normalizuj(city or "").strip())[0].strip()
+    mesto = re.sub(r"\s+\d+$", "", mesto)
+    if len(mesto) < 3:
+        return False
+    # kmen bez koncovky, ať sedí i skloňování (Brno/Brně, Praha/Prahy)
+    kmen = mesto[:-1] if len(mesto) >= 4 else mesto
+    return kmen in _normalizuj(html[:200000])
+
+
+def discover_website(name: str, city: str = "", fb_url: str = "", phone: str = "") -> str:
+    """Zpětně kompatibilní obal: vrátí jen ověřený web, jinak ""."""
+    url, stav = discover_website_detail(name, city, fb_url, phone)
+    return url if stav == "overeno" else ""
+
+
+def discover_website_detail(name: str, city: str = "", fb_url: str = "", phone: str = "") -> tuple:
     """Zkusí dohledat web podniku, který v OSM web vyplněný nemá.
 
-    Vrací URL webu, nebo "" když nic věrohodného nenajde. Radši vrátí ""
-    než špatný web — kvůli špatné shodě by mail tvrdil nesmysly.
+    Vrací (url, stav):
+      "overeno"    – web nese název podniku A jeho telefon nebo město
+      "nejiste"    – název sedí, ale místo ne (může jít o cizí podnik stejného jména)
+      "nenalezeno" – žádný kandidát názvu neodpovídá
     """
     from urllib.parse import unquote, quote_plus
 
@@ -700,6 +727,7 @@ def discover_website(name: str, city: str = "", fb_url: str = "") -> str:
             fronta.append("https://" + host)
 
     # 4) overeni: web zije a obsahuje nazev podniku (zkusime i www variantu)
+    nejisty = ""
     for kandidat in fronta[:4]:
         host = kandidat.replace("https://", "")
         varianta = ("https://" + host[4:]) if host.startswith("www.") else ("https://www." + host)
@@ -708,7 +736,20 @@ def discover_website(name: str, city: str = "", fb_url: str = "") -> str:
                 resp = requests.get(url, timeout=8, allow_redirects=True,
                                     headers={"User-Agent": "Mozilla/5.0"})
                 if resp.status_code < 400 and _jmeno_sedi(resp.text, name):
-                    return url
+                    if _misto_sedi(resp.text, city, phone):
+                        return url, "overeno"
+                    # město/telefon bývá až na kontaktní podstránce
+                    dom = re.sub(r"^https?://(www\.)?", "", url).split("/")[0].lower()
+                    for kurl in _find_contact_urls(resp.text, url, dom)[:2]:
+                        try:
+                            kr = requests.get(kurl, timeout=6, allow_redirects=True,
+                                              headers={"User-Agent": "Mozilla/5.0"})
+                            if kr.status_code < 400 and _misto_sedi(kr.text, city, phone):
+                                return url, "overeno"
+                        except Exception:
+                            continue
+                    nejisty = nejisty or url
+                    break
             except Exception:
                 continue
-    return ""
+    return (nejisty, "nejiste") if nejisty else ("", "nenalezeno")

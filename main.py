@@ -7,6 +7,7 @@ import sys
 import time
 from scraper import (
     discover_website,
+    discover_website_detail,
     search_restaurants,
     search_businesses,
     copy_stock_photos,
@@ -399,7 +400,14 @@ def process_restaurants(city="Praha", target=5, used_domains: set | None = None,
                 # jen ho v OSM nemá vyplněný. "Nemáte web" u podniku s webem
                 # spolehlivě naštve (Dvorek, KytiMiti…), proto web nejdřív
                 # aktivně dohledáme (FB odkaz → DuckDuckGo → katalogy).
-                nalezeny = discover_website(name, city_real or city, website if (website and _is_facebook_url(website)) else "")
+                nalezeny, _stav_webu = discover_website_detail(
+                    name, city_real or city,
+                    website if (website and _is_facebook_url(website)) else "", phone)
+                if _stav_webu == "nejiste":
+                    # Web se stejným názvem, ale bez jejich města i telefonu: nevíme,
+                    # jestli je jejich. Nepsat ani „váš web je zastaralý", ani „nemáte web".
+                    print(f"  ❔ Nejistý web ({nalezeny}) – název sedí, město ani telefon ne – přeskakuji\n")
+                    continue
                 if nalezeny:
                     print(f"  🔎 Web dohledán mimo OSM: {nalezeny}")
                     website = nalezeny
