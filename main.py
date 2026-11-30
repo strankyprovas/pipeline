@@ -24,7 +24,7 @@ from generator import save_demo
 from website_analyzer import assess_website
 import hashlib
 from ai_email import generate_ai_email, generate_assistant_email
-from instituce import je_instituce
+from instituce import je_instituce, je_zahranicni
 from obor import nesedi_obor
 from gmail_draft import create_draft
 
@@ -305,6 +305,12 @@ def process_restaurants(city="Praha", target=5, used_domains: set | None = None,
         _duvod_inst = je_instituce(name, email, website)
         if _duvod_inst:
             print(f"  🏛️  Instituce, neoslovujeme – {_duvod_inst}\n")
+            continue
+
+        # 1a4. Zahraniční doména – český mail tam nedává smysl
+        _zahr = je_zahranicni(email, website)
+        if _zahr:
+            print(f"  🌍 Zahraniční doména ({_zahr}) – přeskakuji\n")
             continue
 
         # 1b. MX kontrola – doména musí přijímat poštu

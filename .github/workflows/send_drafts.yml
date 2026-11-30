@@ -207,6 +207,10 @@ jobs:
           # stranky-pro-vas.cz) — formát "user:heslo|user:heslo|...".
           # Když je vyplněné, má přednost před M365_SMTP_USER/PASS výše.
           M365_ACCOUNTS: ${{ secrets.M365_ACCOUNTS }}
+          # 30. 11. 2026: při stropu 90 dávala výchozí váha 4 novým schránkám
+          # ~13 mailů denně; váha 6 je drží kolem 10 (hlavní ~60). Zvednout
+          # zpět na 4, až budou nové schránky zahřáté (cca od 14. 12.).
+          M365_MAIN_WEIGHT: '6'
           # Odpovědi sbíráme na hlavní adrese (forward do Gmailu → detekce odpovědí).
           M365_REPLY_TO: matyas@strankyprovas.cz
         run: |

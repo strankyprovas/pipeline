@@ -5,7 +5,7 @@ Použití: venv/bin/python3 send_drafts.py
          venv/bin/python3 send_drafts.py --dry-run    # jen vypíše, nic neposílá
 """
 import argparse
-from instituce import je_instituce
+from instituce import je_instituce, je_zahranicni
 import base64
 import os
 import re
@@ -449,6 +449,16 @@ def main():
             _duvod_inst = je_instituce(_nazev_z_predmetu(subject), to_email)
             if _duvod_inst:
                 print(f"[{ts}] [{i}/{len(drafts)}] 🏛️  Instituce, neoslovujeme ({_duvod_inst}) — mažu draft → {to}")
+                if not args.dry_run:
+                    try:
+                        service.users().drafts().delete(userId="me", id=draft_id).execute()
+                    except Exception as e:
+                        print(f"           ⚠️  Smazání selhalo: {e}")
+                skipped_count += 1
+                continue
+            _zahr = je_zahranicni(to_email)
+            if _zahr:
+                print(f"[{ts}] [{i}/{len(drafts)}] 🌍 Zahraniční doména ({_zahr}) — mažu draft")
                 if not args.dry_run:
                     try:
                         service.users().drafts().delete(userId="me", id=draft_id).execute()

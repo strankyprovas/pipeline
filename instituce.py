@@ -80,3 +80,27 @@ def je_instituce(nazev="", email="", web=""):
         if m and not _FIRMA.search(n):
             return f"název instituce (zkratka {m.group(1).upper()})"
     return ""
+
+
+# Zahraniční domény: hledání u hranic vrací i německé, rakouské nebo polské
+# podniky (30. 11. 2026 odešla česká nabídka německé ortodoncii). Český mail
+# jim nic neřekne a spíš ho nahlásí jako spam.
+_ZAHRANICNI_TLD = (
+    ".de", ".at", ".pl", ".sk", ".hu", ".ch", ".li", ".it", ".fr", ".nl", ".be",
+    ".dk", ".se", ".no", ".fi", ".es", ".pt", ".uk", ".ie", ".ua", ".ru", ".ro",
+    ".si", ".hr", ".lt", ".lv", ".ee", ".bg", ".gr",
+)
+
+
+def je_zahranicni(email="", web=""):
+    """Vrátí doménu, pokud e-mail (nebo web) leží na zahraniční národní doméně."""
+    domeny = []
+    if "@" in (email or ""):
+        domeny.append(email.rsplit("@", 1)[1].lower().strip())
+    w = re.sub(r"^https?://(www\.)?", "", (web or "").lower().strip()).split("/")[0].split(":")[0]
+    if w and "facebook." not in w:
+        domeny.append(w)
+    for d in domeny:
+        if d.endswith(_ZAHRANICNI_TLD):
+            return d
+    return ""
