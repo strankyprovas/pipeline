@@ -86,13 +86,24 @@ jobs:
               # kavarna 1,4 %, pekarna 2,3 %, zubni 0,9 %. 6 × ~87 min
               # (75 job + setup) ≈ 8,7 h od ~17:30 UTC → konec ~02:15 UTC,
               # stále před prvním slotem Send Drafts (7:02 UTC).
-              1) MATRIX='["masaze","psycholog","fyzioterapie","kvetinarstvi","logoped","penzion"]' ;;
-              2) MATRIX='["masaze","kvetinarstvi","elektrikari","psycholog","zubni","kavarna"]' ;;
-              3) MATRIX='["masaze","psycholog","fyzioterapie","zubni","logoped","penzion"]' ;;
-              4) MATRIX='["masaze","kvetinarstvi","elektrikari","penzion","fyzioterapie","kavarna"]' ;;
-              5) MATRIX='["masaze","psycholog","fyzioterapie","kvetinarstvi","kavarna","pekarna"]' ;;
-              6) MATRIX='["masaze","kvetinarstvi","elektrikari","pekarna","logoped","kavarna"]' ;;
-              7) MATRIX='["masaze","psycholog","pekarna","kvetinarstvi","logoped","zubni"]' ;;
+              # 3. 12. 2026: PŘESKLÁDÁNO PODLE VÝNOSU. Fronta draftů docházela
+              # (odesílá se 90/den, vznikalo ~46). Naměřeno za 30. 11.–3. 12.
+              # na jeden 90min slot: elektrikari 59 draftů, fyzioterapie 29,
+              # penzion 27, logoped 13, kvetinarstvi 11, masaze 11, psycholog 9
+              # (masaze/psycholog/kvetinarstvi jsou na pozici 850–1500 z 2289
+              # měst, tedy v malých obcích, kde už skoro nic není).
+              # Generace navíc často startuje až ve 21–22 h UTC a 5. a 6. slot
+              # se pak nestihne → výnosné obory jdou VŽDY první, vytěžené
+              # (masaze, psycholog, kvetinarstvi, logoped) až na konec.
+              # zubni/kavarna/pekarna jsou teprve na pozici 230–470 (větší
+              # města), výnos zatím nezměřen → vyhodnotit kolem 10. 12.
+              1) MATRIX='["elektrikari","fyzioterapie","penzion","zubni","kavarna","masaze"]' ;;
+              2) MATRIX='["elektrikari","penzion","pekarna","kavarna","psycholog","kvetinarstvi"]' ;;
+              3) MATRIX='["fyzioterapie","elektrikari","zubni","pekarna","logoped","masaze"]' ;;
+              4) MATRIX='["elektrikari","penzion","kavarna","fyzioterapie","psycholog","kvetinarstvi"]' ;;
+              5) MATRIX='["fyzioterapie","elektrikari","zubni","pekarna","logoped","penzion"]' ;;
+              6) MATRIX='["elektrikari","kavarna","penzion","fyzioterapie","psycholog","masaze"]' ;;
+              7) MATRIX='["fyzioterapie","elektrikari","pekarna","zubni","kvetinarstvi","logoped"]' ;;
             esac
           fi
           echo "matrix=$MATRIX" >> "$GITHUB_OUTPUT"
