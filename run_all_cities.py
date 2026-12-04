@@ -9,6 +9,7 @@ Použití:
     venv/bin/python3 run_all_cities.py --cities Praha,Brno --target 10
     venv/bin/python3 run_all_cities.py --skip 50   # přeskoč prvních 50 měst
 """
+from kampan import jen_asistent
 import argparse
 import os
 import random
@@ -319,6 +320,7 @@ if __name__ == "__main__":
 
     used_domains: set = set()
     total = 0
+    prazdnych_po_sobe = 0
 
     for i, city in enumerate(cities):
         target = args.target
@@ -331,10 +333,23 @@ if __name__ == "__main__":
             industry=args.industry,
         )
         # Asistentské drafty demo nemají (demo_path je prázdný), značí je draft_done.
-        total += sum(1 for r in results if r.get("demo_path") or r.get("draft_done"))
+        hotovo_ve_meste = sum(1 for r in results if r.get("demo_path") or r.get("draft_done"))
+        total += hotovo_ve_meste
         # Zapisuj po každém městě – job je vždy ukončen timeoutem, takže
         # na konec smyčky se nikdy nedostaneme.
         _save_offset(args.industry, start + i + 1, total_cities)
+        # E-shopy (jen asistent, jediný zdroj Firmy.cz): 4. 12. 2026 přestal
+        # katalog po čtyřech městech vracet výsledky (z runneru GitHubu, lokálně
+        # stejný dotaz fungoval) a běh pak 20 minut „projížděl“ města naprázdno
+        # a posunul pozici o 40 měst. Dvě prázdná města po sobě = konec běhu.
+        if jen_asistent(args.industry):
+            prazdnych_po_sobe = 0 if hotovo_ve_meste else prazdnych_po_sobe + 1
+            if prazdnych_po_sobe >= 2:
+                # Pozici nevracím: kdyby byla ta dvě města opravdu prázdná,
+                # běh by se na nich zasekl napořád. Ztratí se nejvýš dvě města.
+                print("\n🛑 Dvě města po sobě bez jediného kontaktu – zdroj nejspíš "
+                      "přestal odpovídat, končím, ať se neprojíždí naprázdno.")
+                break
         if args.max_total and total >= args.max_total:
             print(f"\n🧢 Dosažen strop běhu ({args.max_total} demo+draft), končím.")
             break
