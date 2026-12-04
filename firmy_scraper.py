@@ -43,9 +43,12 @@ FIRMY_CATEGORY_SLUGS = {
     "kouc":         "?q=kouc",
     "veterinar":    "?q=veterinar",
     # 4. 12. 2026: e-shopy pro kampaň „asistent“ (bez dema). OSM pro ně tag
-    # nemá, Firmy.cz je jediný zdroj. Velké hráče a firmy, které obchodem
-    # nejsou (agentury, výdejny), vyřazuje kampan.velky_hrac().
-    "eshop":        "?q=internetový+obchod",
+    # nemá, Firmy.cz je jediný zdroj. Dotaz „e-shop“ vrací skutečné obchody
+    # (živá zkouška Brno/Olomouc/Jihlava: 60 firem, 59 s e-mailem, všechny
+    # s webem); „internetový obchod“ vrací skoro jen ty, kdo e-shopy vyrábějí
+    # (agentury, Webnode, pronájem e-shopů), proto se nepoužívá.
+    # Velké hráče a firmy, které obchodem nejsou, vyřazuje kampan.velky_hrac().
+    "eshop":        "?q=e-shop",
 }
 
 FIRMY_BASE = "https://www.firmy.cz"

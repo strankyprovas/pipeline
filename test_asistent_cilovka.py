@@ -197,6 +197,17 @@ def t_velci():
         ("Tvorba e-shopů Novák", "", ""),
         ("Webdesign studio", "", ""),
         ("Supermarket", "", "https://www.albert.cz"),
+        # šum z živé zkoušky dotazu „e-shop“ na Firmy.cz (Brno, Olomouc, Jihlava)
+        ("SIKO KOUPELNY & KUCHYNĚ", "info@siko.cz", "https://www.siko.cz"),
+        ("CCC", "info@ccc.eu", "https://ccc.eu/cz"),
+        ("Tesco", "info@itesco.cz", "https://www.itesco.cz/prodejny/jihlava"),
+        ("ETA", "info@eta.cz", "https://www.eta.cz"),
+        ("SEVT", "info@sevt.cz", "https://www.sevt.cz"),
+        ("PP Soft, s.r.o.", "info@pp-soft.cz", "https://www.pp-soft.cz"),
+        ("ESHOP-RYCHLE.CZ", "info@eshop-rychle.cz", "https://www.eshop-rychle.cz"),
+        ("Webnode", "info@webnode.cz", "https://www.webnode.com/cs"),
+        ("W-TEC Brno - moto oblečení a doplňky", "info@w-tec.cz", "https://www.insportline.cz/moto/w-tec"),
+        ("Sounds Good Agency", "", "https://soundsgood.cz"),
         ("Baťa", "info@bata.cz", ""),
         ("Knihkupectví", "", "https://www.knihydobrovsky.cz"),
     ]
@@ -211,6 +222,12 @@ def t_velci():
         ("E-shop Ikebana květiny", "", "https://ikebana-kvetiny.cz"),
         ("Rybářské potřeby Kapr", "kapr@seznam.cz", "https://rybarina-kapr.cz"),
         ("Dámská móda Simona", "simona@email.cz", ""),
+        ("Dr.Houbička", "info@drhoubicka.cz", "https://drhoubicka.cz"),
+        ("Pivodar.cz", "info@pivodar.cz", "https://www.pivodar.cz"),
+        ("Bižuterie Valůšek", "info@bizuterie-valusek.cz", "https://www.bizuterie-valusek.cz"),
+        ("Pražírna kávy KÁVA MONRO", "info@kavamonro.cz", "https://www.kavamonro.cz"),
+        ("HZmoto - motoshop", "info@hzmoto.cz", "https://www.hzmoto.cz"),
+        ("JL bytové doplňky", "jl@seznam.cz", "https://www.jlbytovedoplnky.cz"),
         ("Albert Novák - včelí produkty", "novak@vcelstvo.cz", "https://vcelstvo.cz"),
         ("Jan Baťa - ruční obuv", "obuv@seznam.cz", ""),
         ("Hraj se mnou - deskové hry", "info@hrajsemnou.cz", "https://hrajsemnou.cz"),
@@ -235,7 +252,7 @@ def t_zapojeni():
     ok(get_industry("eshop")["osm_filter"] == "", "eshop: prázdný OSM filtr (OSM se nevolá)")
     import firmy_scraper
     q = firmy_scraper.FIRMY_CATEGORY_SLUGS.get("eshop", "")
-    ok(q.startswith("?q=") and len(q) > 3, "eshop má dotaz pro Firmy.cz")
+    ok(q == "?q=e-shop", "eshop: dotaz pro Firmy.cz je „e-shop“ (ne „internetový obchod“ = agentury)")
     ok(firmy_scraper.FIRMY_CATEGORY_SLUGS["penzion"] == "?q=penzion", "penzion: dotaz beze změny")
     from obor import nesedi_obor
     ok(nesedi_obor("eshop", "Korálky od Jany", "https://koralky.cz") == "", "obor: e-shop s čímkoli projde")

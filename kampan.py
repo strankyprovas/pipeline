@@ -90,6 +90,8 @@ VELCI_HRACI = frozenset({
     "tescoma", "4home", "bonami", "siko", "martinus", "knihydobrovsky", "megaknihy",
     "kosmas", "pompo", "sparkys", "feedo", "zoohit", "zooplus", "superzoo", "muziker",
     "alensa", "lentiamo", "eyerim", "4camping",
+    # další řetězce a velké značky, které vrátila živá zkouška Firmy.cz (4. 12. 2026)
+    "sevt", "eta", "insportline", "rugvista", "primagas", "sportega", "tiens",
     # dopravci, operátoři a platformy pro e-shopy (nejsou obchod)
     "zasilkovna", "packeta", "ppl", "dpd", "gls", "ceska posta", "balikovna", "o2",
     "t mobile", "tmobile", "vodafone", "shoptet", "upgates", "webareal", "fastcentrik",
@@ -113,7 +115,8 @@ _VELKA_FIRMA = re.compile(r"\b(a s|akciova spolecnost|group|holding|internationa
 _NENI_OBCHOD = re.compile(
     r"\b(tvorba|vyroba) (webu|www|web|eshopu|e shopu|internetovych)|"
     r"\b(webdesign|web design|webhosting|hosting|seo|ppc|marketing|reklamni agentura|"
-    r"digitalni agentura|software|softwar|vyvoj aplikaci|pronajem eshopu|"
+    r"digitalni agentura|agency|agentura|software|softwar|soft|systems|solutions|"
+    r"webovy vyvojar|vyvoj aplikaci|pronajem eshopu|webnode|"
     r"vydejni misto|vydejna|vydejni box|zasilkov|kuryr|logisti|fulfillment|"
     r"srovnavac|katalog firem|bazar|zastavarna|autobazar|realit)"
 )

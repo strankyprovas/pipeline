@@ -714,7 +714,7 @@ INDUSTRIES = {
         "name_cs": "e-shopy",
         "name_genitive_pl": "e-shopy",
         "name_cs_4": "e-shop",
-        "search_query": "internetový obchod {city}",
+        "search_query": "e-shop {city}",
         "places_type": "store",
         "osm_filter": "",
         "taglines": [],

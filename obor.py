@@ -60,6 +60,9 @@ OBORY_SLOVA = {
 }
 
 # Co se k cílenému oboru smí v názvu objevit, aniž by šlo o cizí firmu.
+# Obor `eshop` tu záměrně není: e-shop prodává cokoli, takže podle oborových
+# slov v názvu ho posoudit nejde. Šum u něj řeší kampan.velky_hrac()
+# (velcí hráči, tržiště, agentury a výrobci e-shopů).
 PRIBUZNE = {
     "masaze":       {"masaze", "fyzioterapie"},
     "fyzioterapie": {"fyzioterapie", "masaze"},
