@@ -248,6 +248,12 @@ def _m365_accounts():
 _OUTREACH_PREDMETY = (
     "připravil jsem vám ukázku", "zákazníci vás hledají", "váš nový web je hotový",
     "odpovědi na e-maily připravené za vás", "připomínám – demo", "poslední zpráva – ukázku",
+    # 4. 12. 2026: asistent jen pro ubytování a e-shopy (ai_email.ASSISTANT_SUBJECT_*).
+    # Asistentské drafty nemají odkaz na demo (get_draft_demo_url vrátí None),
+    # takže kontrolou „demo je živé" projdou rovnou; název podniku v předmětu
+    # není, instituce se u nich posuzují jen podle adresy příjemce.
+    "odpovědi na dotazy hostů připravené za vás",
+    "odpovědi zákazníkům e-shopu připravené za vás",
 )
 
 

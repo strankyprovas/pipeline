@@ -417,6 +417,56 @@ Napiš jen tělo emailu."""
         return None
 
 
+# AB Varianta → slova, kterými se liší připomínka pro ubytování a pro e-shopy.
+_ASISTENT_CILOVKY = {
+    "asistent-ubyt": {
+        "dotazy": "dotazy hostů", "koho": "hostů",
+        "predmet1": "Připomínám: ukázka odpovědí na dotazy hostů",
+        "predmet2": "Poslední zpráva k asistentovi na dotazy hostů",
+    },
+    "asistent-eshop": {
+        "dotazy": "dotazy zákazníků", "koho": "zákazníků",
+        "predmet1": "Připomínám: ukázka odpovědí na dotazy zákazníků",
+        "predmet2": "Poslední zpráva k asistentovi na zákaznickou poštu",
+    },
+}
+_ASISTENT_ODKAZ_TEXT = "strankyprovas.cz/asistent"
+_ASISTENT_ODKAZ_URL = "https://strankyprovas.cz/asistent/"
+
+
+def _asistent_cilovka_followup(c: dict, final: bool) -> tuple[str, str, str]:
+    """Připomínky k asistentovi pro ubytování / e-shopy. Pevný text, bez dema."""
+    if final:
+        subject = c["predmet2"]
+        odstavce = [
+            "Dobrý den,",
+            f"naposledy se krátce připomínám k asistentovi, který připravuje odpovědi "
+            f"na {c['dotazy']} rovnou do konceptů ve vaší schránce. Nechci vás "
+            f"zahlcovat, tak už psát nebudu.",
+            "Kdyby se to někdy hodilo, stačí mi přeposlat dva nebo tři dotazy a pošlu "
+            "vám zpátky, jak by na ně asistent odpověděl.",
+        ]
+    else:
+        subject = c["predmet1"]
+        odstavce = [
+            "Dobrý den,",
+            f"před pár dny jsem vám psal o asistentovi, který na {c['dotazy']} "
+            f"připraví odpověď rovnou do konceptů ve vaší schránce. Jen se chci "
+            f"ujistit, že zpráva nezapadla.",
+            f"Nabídka pořád platí: přepošlete mi dva nebo tři dotazy, které vám chodí "
+            f"nejčastěji (klidně bez jmen {c['koho']}), a pošlu vám zpátky, jak by na "
+            f"ně asistent odpověděl. Nic to nestojí a do schránky vám nikdo nesahá.",
+            f"Víc o něm je na {_ASISTENT_ODKAZ_TEXT}.",
+        ]
+    podpis = "Hezký den\nMatyáš a Kryštof\nStránkyProVás"
+    plain = "\n\n".join(odstavce) + "\n\n" + podpis
+    odkaz = f'<a href="{_ASISTENT_ODKAZ_URL}">{_ASISTENT_ODKAZ_TEXT}</a>'
+    html = ('<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.6;color:#222">'
+            + "".join(f"<p>{o.replace(_ASISTENT_ODKAZ_TEXT, odkaz)}</p>" for o in odstavce)
+            + "<p>" + podpis.replace("\n", "<br>") + "</p></div>")
+    return subject, plain, html
+
+
 def make_asistent_followup(contact: dict, final: bool = False) -> tuple[str, str, str]:
     """Follow-upy pro kampaň AI asistenta (AB Varianta='asistent').
 
@@ -424,6 +474,12 @@ def make_asistent_followup(contact: dict, final: bool = False) -> tuple[str, str
     webové follow-upy s demo URL by u nich byly nesmysl (24. 11. 2026).
     """
     name = contact["name"]
+    # 4. 12. 2026: nové cílovky (ubytování, e-shopy) dostaly jiný první mail
+    # („přepošlete mi dva tři dotazy“, do schránky nikdo nesahá) → připomínka
+    # musí navazovat na něj, ne na původní text o hlídání schránky.
+    cilovka = _ASISTENT_CILOVKY.get(str(contact.get("framing") or "").strip().lower())
+    if cilovka:
+        return _asistent_cilovka_followup(cilovka, final)
     if final:
         subject = "Poslední zpráva k asistentovi na e-maily"
         plain = (

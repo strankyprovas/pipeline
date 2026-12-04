@@ -42,6 +42,10 @@ FIRMY_CATEGORY_SLUGS = {
     "vyziva":       "?q=vyzivovy+poradce",
     "kouc":         "?q=kouc",
     "veterinar":    "?q=veterinar",
+    # 4. 12. 2026: e-shopy pro kampaň „asistent“ (bez dema). OSM pro ně tag
+    # nemá, Firmy.cz je jediný zdroj. Velké hráče a firmy, které obchodem
+    # nejsou (agentury, výdejny), vyřazuje kampan.velky_hrac().
+    "eshop":        "?q=internetový+obchod",
 }
 
 FIRMY_BASE = "https://www.firmy.cz"

@@ -28,6 +28,7 @@ import hashlib
 from ai_email import generate_ai_email, generate_assistant_email
 from instituce import je_instituce, je_zahranicni
 from obor import nesedi_obor
+from kampan import vyber_kampan, jen_asistent, velky_hrac, varianta_asistenta
 from gmail_draft import create_draft
 
 # ─── Dávkový push na GitHub Pages ────────────────────────────────────────────
@@ -88,6 +89,8 @@ INDUSTRY_DEMOS_DIR = {
     "veterinar": os.path.join(BASE_DIR, "demos-veterinar"),
     # 4. 12. 2026: Slovensko — vlastní repo strankyprovas/psycholog-sk
     "psycholog_sk": os.path.join(BASE_DIR, "demos-psycholog-sk"),
+    # 4. 12. 2026: obor `eshop` tu záměrně NENÍ — má jen kampaň „asistent“,
+    # demo se pro něj nikdy nevyrábí a žádný demo repozitář nemá (kampan.py).
 }
 
 INDUSTRY_PAGES_URL = {
@@ -138,21 +141,32 @@ def process_restaurants(city="Praha", target=5, used_domains: set | None = None,
     # má obrácený filtr domén, slovenské texty a značí drafty hlavičkou.
     market = market_of(industry)
 
+    # Obor jen s kampaní „asistent“ (eshop): žádné demo, žádný demo adresář,
+    # žádný git. Všechno, co s demy pracuje, se pro něj níž přeskakuje.
+    bez_dema = jen_asistent(industry)
     demos_dir = INDUSTRY_DEMOS_DIR.get(industry, DEMOS_DIR)
     pages_base = INDUSTRY_PAGES_URL.get(industry, "https://strankyprovas.github.io/restaurace")
-    os.makedirs(demos_dir, exist_ok=True)
+    if not bez_dema:
+        os.makedirs(demos_dir, exist_ok=True)
 
-    print(f"\n🎯 Cíl: {target} hotových demo+draft v {city} (odvětví: {ind_name})")
+    print(f"\n🎯 Cíl: {target} hotových {'draftů' if bez_dema else 'demo+draft'} v {city} (odvětví: {ind_name})")
     print(f"🔍 Načítám podniky...\n")
 
     # Načti velký batch najednou přes Overpass API (zdarma)
-    places = search_businesses(
-        city=city,
-        num_results=BATCH_SIZE,
-        osm_filter=ind.get("osm_filter", '["amenity"="restaurant"]'),
-        **({"market": market} if market != "cz" else {}),
-    )
-    print(f"  Nalezeno {len(places)} podniků k prověření (OSM)\n")
+    osm_filter = ind.get("osm_filter", '["amenity"="restaurant"]')
+    if osm_filter:
+        places = search_businesses(
+            city=city,
+            num_results=BATCH_SIZE,
+            osm_filter=osm_filter,
+            **({"market": market} if market != "cz" else {}),
+        )
+        print(f"  Nalezeno {len(places)} podniků k prověření (OSM)\n")
+    else:
+        # Obor bez použitelného OSM tagu (e-shopy). Prázdný filtr se do
+        # Overpassu poslat NESMÍ — vrátil by všechny body ve městě.
+        places = []
+        print(f"  OSM se pro obor {industry} nepoužívá (nemá vhodný tag)\n")
 
 
     # Připoj Google Sheet
@@ -249,6 +263,15 @@ def process_restaurants(city="Praha", target=5, used_domains: set | None = None,
             print(f"  🚫 Nepatří do oboru {industry}: {_duvod_obor} – přeskakuji\n")
             continue
 
+        # E-shopy: velcí hráči, tržiště a firmy, které obchodem nejsou
+        # (agentury, výdejny) — asistent míří na malé obchody s majitelem u pošty.
+        if industry == "eshop":
+            _duvod_velky = velky_hrac(name, place.get("contact_email", "") or "",
+                                      place.get("website", "") or "")
+            if _duvod_velky:
+                print(f"  🏬 Neoslovujeme – {_duvod_velky}\n")
+                continue
+
         # OSM data – vše je už v place dict (žádný druhý API call)
         website       = place.get("website", "")
         address       = place.get("address", "")
@@ -298,7 +321,10 @@ def process_restaurants(city="Praha", target=5, used_domains: set | None = None,
 
         if not email:
             # Facebook nalezen ale bez emailu – ulož do Sheetu pro manuální oslovení
-            if fb_page_url:
+            if fb_page_url and bez_dema:
+                # Ruční oslovení přes Facebook stojí na demu — obor bez dem ho nemá.
+                print(f"  📧 Email nenalezen (jen Facebook) – přeskakuji\n")
+            elif fb_page_url:
                 print(f"  📘 Email nenalezen, mám Facebook – ukládám do Sheetu pro ruční kontakt")
                 slug = slugify(name) if market == "cz" else slugify_sk(name)
                 demo_photos_dir = os.path.join(demos_dir, slug, "photos")
@@ -338,6 +364,13 @@ def process_restaurants(city="Praha", target=5, used_domains: set | None = None,
         if _duvod_inst:
             print(f"  🏛️  Instituce, neoslovujeme – {_duvod_inst}\n")
             continue
+
+        # 1a3b. E-shopy: totéž co výš, teď i podle dohledaného e-mailu
+        if industry == "eshop":
+            _duvod_velky = velky_hrac(name, email, website)
+            if _duvod_velky:
+                print(f"  🏬 Neoslovujeme – {_duvod_velky}\n")
+                continue
 
         # 1a4. Zahraniční doména – český mail tam nedává smysl
         # (slovenský trh obráceně: .sk je doma, .cz se přeskakuje)
@@ -381,7 +414,17 @@ def process_restaurants(city="Praha", target=5, used_domains: set | None = None,
         # nemusíme volat check_website znovu (byl reachable před chvílí)
         email_scraped_from_website = bool(website and not _is_facebook_url(website) and email)
 
-        if website and not _is_facebook_url(website):
+        if bez_dema:
+            # E-shop web z podstaty má a jeho kvalita se neřeší (demo se
+            # nenabízí). Hlídá se jen, že obchod ještě žije: adresa z katalogu
+            # u webu, který už neodpovídá, bývá zrušený obchod.
+            category = "eshop"
+            if website and not _is_facebook_url(website):
+                print(f"  🌐 Web: {website}")
+                if osm_email and not check_website(website):
+                    print(f"  ❌ Web nereaguje – obchod nejspíš skončil, přeskakuji\n")
+                    continue
+        elif website and not _is_facebook_url(website):
             print(f"  🌐 Web: {website}")
             alive = email_scraped_from_website or check_website(website)
             if alive:
@@ -482,32 +525,33 @@ def process_restaurants(city="Praha", target=5, used_domains: set | None = None,
             "industry": industry,
         }
 
-        # 4. Pokud špatný/bez webu → generuj demo + draft
-        if category in ("bez_webu", "spatny_web"):
-            # Kampaň 50/50 (stabilně dle e-mailu): web (demo) vs asistent (pitch AI asistenta, bez dema)
-            _cseed = (email or name).lower()
-            _campaign = "asistent" if int(hashlib.md5(_cseed.encode("utf-8")).hexdigest(), 16) % 2 == 1 else "web"
-            if market != "cz":
-                # Asistentský mail existuje jen česky → na Slovensku vždy web + demo.
-                _campaign = "web"
-            if _campaign == "asistent":
-                print(f"  🤖 Kampaň: asistent (AI e-mailový asistent, bez dema)")
-                _ed = {}
-                try:
-                    _ed = generate_assistant_email(row, city=city_real)
-                    create_draft(to_email=email, subject=_ed["subject"], body_plain=_ed["body"], body_html=_ed["html_body"])
-                    print(f"  📨 Gmail draft (asistent) vytvořen")
-                except Exception as e:
-                    print(f"  ⚠️  Draft (asistent) selhal: {e}")
-                from datetime import datetime as _dt, timedelta as _td
-                _fud = (_dt.now() + _td(days=5)).strftime("%Y-%m-%d")
-                if sheet:
-                    add_restaurant(sheet, {**row, "demo_url": "", "ab_variant": _ed.get("ab_variant") or "asistent", "industry": industry, "follow_up_due": _fud})
-                sheet_emails.add(email.lower()); sheet_names.add(name.lower())
-                demos_done += 1
-                print(f"  🎯 Hotovo: {demos_done}/{target}\n")
-                continue
+        # 4. Která kampaň (kampan.py):
+        #    web      = špatný/žádný web → demo + draft (všechny obory kromě eshopu)
+        #    asistent = ubytování s webem v pořádku, a každý e-shop → jen draft
+        #    ""       = web je v pořádku a obor asistenta nemá → přeskočit
+        _campaign = vyber_kampan(industry, category, email)
+        if _campaign == "asistent":
+            print(f"  🤖 Kampaň: asistent (e-mailový asistent, bez dema)")
+            _ed = {}
+            try:
+                _ed = generate_assistant_email(row, city=city_real)
+                create_draft(to_email=email, subject=_ed["subject"], body_plain=_ed["body"], body_html=_ed["html_body"])
+                print(f"  📨 Gmail draft (asistent, varianta {_ed.get('ab_variant')}) vytvořen")
+            except Exception as e:
+                print(f"  ⚠️  Draft (asistent) selhal: {e}")
+            from datetime import datetime as _dt, timedelta as _td
+            _fud = (_dt.now() + _td(days=5)).strftime("%Y-%m-%d")
+            if sheet:
+                add_restaurant(sheet, {**row, "demo_url": "", "ab_variant": _ed.get("ab_variant") or varianta_asistenta(industry) or "asistent", "industry": industry, "follow_up_due": _fud})
+            sheet_emails.add(email.lower()); sheet_names.add(name.lower())
+            demos_done += 1
+            # Draft bez dema: run_all_cities podle toho počítá strop --max-total.
+            row["draft_done"] = True
+            results.append(row)
+            print(f"  🎯 Hotovo: {demos_done}/{target}\n")
+            continue
 
+        if _campaign == "web":
             print(f"  📸 Kopíruji stock fotky...")
             demo_photos_dir = os.path.join(demos_dir, slug, "photos")
             local_photos = copy_stock_photos(industry, demo_photos_dir, max_photos=5)
@@ -598,7 +642,7 @@ def process_restaurants(city="Praha", target=5, used_domains: set | None = None,
     # 5. 8. 2026 takových falešných hlášek bylo 15 na běh a schovaly se v nich
     # tři skutečné 403 z pushe pozice. Commitujeme proto jen zbytky a push
     # necháme na dávkovači, který hlídá limit buildů GitHub Pages.
-    if demos_done > 0:
+    if demos_done > 0 and not bez_dema:
         print(f"\n🚀 Nahrávám dema na GitHub Pages...")
         subprocess.run(["git", "-C", demos_dir, "add", "."], check=False)
         zbytky = subprocess.run(["git", "-C", demos_dir, "diff", "--cached", "--quiet"])
