@@ -38,6 +38,7 @@ jobs:
         env:
           MANUAL: ${{ github.event.inputs.industry }}
           SK_ENABLED: ${{ vars.SK_ENABLED }}
+          ESHOP_ENABLED: ${{ vars.ESHOP_ENABLED }}
         run: |
           set -euo pipefail
           HODINA=$((10#$(date -u +%H)))
@@ -106,6 +107,17 @@ jobs:
               6) MATRIX='["elektrikari","kavarna","penzion","fyzioterapie","psycholog","masaze"]' ;;
               7) MATRIX='["fyzioterapie","elektrikari","pekarna","zubni","kvetinarstvi","logoped"]' ;;
             esac
+            # 4. 12. 2026: E-SHOPY — krátký slot každou noc pro kampaň „asistent“
+            # (obor eshop: jen draft, žádné demo ani demo repo; strop 25 draftů
+            # za běh a nejvýš 45 minut — viz timeout a --max-total níž).
+            # Jde hned za slovenským slotem a PŘED českými obory; ty se posunou
+            # nejvýš o ~45 minut, jejich pořadí ani složení se nemění.
+            # Zapíná se repo proměnnou ESHOP_ENABLED=true (Settings → Secrets and
+            # variables → Actions → Variables), stejně jako SK_ENABLED. Bez ní
+            # se slot nepřidá a všechno běží jako dřív.
+            if [ "${ESHOP_ENABLED:-}" = "true" ]; then
+              MATRIX="[\"eshop\",${MATRIX#\[}"
+            fi
             # 4. 12. 2026: SLOVENSKO — malý testovací slot každou noc
             # (psycholog_sk, strop 15 dem za běh, nejvýš 30 minut — viz
             # timeout a --max-total níž). Jde jako PRVNÍ: 5. a 6. slot se
@@ -134,7 +146,8 @@ jobs:
     runs-on: ubuntu-latest
     # 26.11.2026: 75 → 90 min/obor (Matyáš chce víc draftů; okno: start ~16-18 UTC +9h = konec do ~03 UTC, sloty 04:00)
     # Slovenské obory (*_sk) jsou malý test: nejvýš 30 minut, ať neubírají okno českým.
-    timeout-minutes: ${{ endsWith(matrix.industry, '_sk') && 30 || 90 }}
+    # E-shopy (jen kampaň „asistent“, bez dem): krátký slot, nejvýš 45 minut.
+    timeout-minutes: ${{ endsWith(matrix.industry, '_sk') && 30 || (matrix.industry == 'eshop' && 45 || 90) }}
     strategy:
       fail-fast: false
       max-parallel: 1
@@ -201,9 +214,11 @@ jobs:
           git config --global url."https://x-access-token:${{ secrets.GH_PAT }}@github.com/".insteadOf "https://github.com/"
 
       - name: Naklonuj demo repo
+        # Obor jen s kampaní „asistent“ (eshop) má v tabulce None: demo se pro
+        # něj nevyrábí a žádné demo repo neexistuje — krok se čistě přeskočí.
         run: |
           python3 -c "
-          import subprocess
+          import subprocess, sys
           DEMO_DIRS = {
             'restaurace':   ('restaurace',   'demos'),
             'kavarna':      ('kavarny',      'demos-kavarny'),
@@ -223,8 +238,12 @@ jobs:
             'kouc':         ('psycholog',    'demos-kouc'),
             'veterinar':    ('veterinar',    'demos-veterinar'),
             'psycholog_sk': ('psycholog-sk', 'demos-psycholog-sk'),
+            'eshop':        None,
           }
           industry = '${{ matrix.industry }}'
+          if DEMO_DIRS[industry] is None:
+              print(f'Obor {industry} nemá dema ani demo repo – neklonuji nic.')
+              sys.exit(0)
           repo, demo_dir = DEMO_DIRS[industry]
           url = f'https://github.com/strankyprovas/{repo}.git'
           subprocess.run(['git', 'clone', '--depth=1', url, demo_dir], check=True)
@@ -242,6 +261,9 @@ jobs:
           if [[ "${{ matrix.industry }}" == *_sk ]]; then
             # Slovensko: malý objem (nová schránka se zahřívá ~10 maily denně).
             python3 run_all_cities.py --industry ${{ matrix.industry }} --target 5 --max-total 15
+          elif [[ "${{ matrix.industry }}" == "eshop" ]]; then
+            # E-shopy: krátký slot, jen asistentské drafty (bez dem).
+            python3 run_all_cities.py --industry eshop --target 5 --max-total 25
           else
             python3 run_all_cities.py --industry ${{ matrix.industry }} --target 14
           fi
@@ -265,8 +287,12 @@ jobs:
             'logoped':'demos-logoped','vyziva':'demos-vyziva',
             'kouc':'demos-kouc','veterinar':'demos-veterinar',
             'psycholog_sk':'demos-psycholog-sk',
+            'eshop': None,
           }
           d = DIRS[industry]
+          if d is None:
+              print(f"Obor {industry} nemá dema – není co pushovat.")
+              raise SystemExit(0)
           subprocess.run(['git','-C',d,'add','-A'], check=False)
           r = subprocess.run(['git','-C',d,'commit','-m',f'Dopush dem ({industry})'],
                              capture_output=True, text=True)
@@ -319,8 +345,12 @@ jobs:
             'logoped':'demos-logoped','vyziva':'demos-vyziva',
             'kouc':'demos-kouc','veterinar':'demos-veterinar',
             'psycholog_sk':'demos-psycholog-sk',
+            'eshop': None,
           }
           d = DIRS[industry]
+          if d is None:
+              print(f"Obor {industry} nemá dema – není co ověřovat.")
+              sys.exit(0)
           out = subprocess.run(['git','-C',d,'log','origin/master..HEAD','--oneline'],
                                capture_output=True, text=True).stdout.strip()
           if out:

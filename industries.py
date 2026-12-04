@@ -705,6 +705,24 @@ INDUSTRIES = {
         ],
     },
 
+    # 4. 12. 2026: E-SHOPY — obor JEN pro kampaň „asistent“ (kampan.py).
+    # Demo se pro něj nikdy nevyrábí, proto chybí texty pro šablonu webu
+    # (taglines, about…) a nemá demo repozitář ani stock fotky.
+    # OSM nemá pro e-shopy použitelný tag → prázdný osm_filter = OSM se
+    # nevolá vůbec (main.py), kontakty jdou jen z Firmy.cz.
+    "eshop": {
+        "name_cs": "e-shopy",
+        "name_genitive_pl": "e-shopy",
+        "name_cs_4": "e-shop",
+        "search_query": "e-shop {city}",
+        "places_type": "store",
+        "osm_filter": "",
+        "taglines": [],
+        "subtitles": [],
+        "about_texts": [],
+        "about_short": [],
+    },
+
     # 4. 12. 2026: SLOVENSKO — testovací kampaň (značka StránkyPreVás,
     # strankyprevas.sk, schránka info@strankyprevas.sk). Klíče končící na
     # "_sk" patří slovenskému trhu (viz market_of níž): slovenské texty,

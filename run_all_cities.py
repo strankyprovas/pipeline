@@ -330,7 +330,8 @@ if __name__ == "__main__":
             used_domains=used_domains,
             industry=args.industry,
         )
-        total += sum(1 for r in results if r.get("demo_path"))
+        # Asistentské drafty demo nemají (demo_path je prázdný), značí je draft_done.
+        total += sum(1 for r in results if r.get("demo_path") or r.get("draft_done"))
         # Zapisuj po každém městě – job je vždy ukončen timeoutem, takže
         # na konec smyčky se nikdy nedostaneme.
         _save_offset(args.industry, start + i + 1, total_cities)

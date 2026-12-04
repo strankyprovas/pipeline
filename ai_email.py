@@ -295,96 +295,91 @@ if __name__ == "__main__":
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# AI e-mailový asistent — outreach kampaň (50/50 split s webovými ukázkami)
-# Statický schválený text (viz strankyprovas.cz/asistent/). Bez dema.
+# AI e-mailový asistent — outreach kampaň
+# Od 4. 12. 2026 jen pro dvě cílovky (viz kampan.py): ubytování (obor penzion,
+# podniky s dobrým webem) a malé e-shopy (obor eshop). Statické schválené
+# texty, bez AI personalizace, bez dema. Nabídka: „přepošlete mi dva tři
+# dotazy a ukážu, jak by odpověděl“ místo žádosti o přístup do schránky.
 # ─────────────────────────────────────────────────────────────────────────────
+# Předmět původní plošné kampaně (11/2026). Nové drafty s ním už nevznikají,
+# ale staré ještě můžou ležet ve frontě a chodí na ně odpovědi i nedoručenky.
 ASSISTANT_SUBJECT = "Odpovědi na e-maily připravené za vás"
 
+ASSISTANT_SUBJECT_UBYT = "Odpovědi na dotazy hostů připravené za vás"
+ASSISTANT_SUBJECT_ESHOP = "Odpovědi zákazníkům e-shopu připravené za vás"
+
+ASSISTANT_URL = "https://strankyprovas.cz/asistent/"
+_ASSISTANT_URL_TEXT = "strankyprovas.cz/asistent"
+
+_ASSISTANT_PODPIS = "Hezký den\nMatyáš a Kryštof\nStránkyProVás"
+
+_ASSISTANT_ODSTAVCE = {
+    "asistent-ubyt": (
+        "Dobrý den,",
+        "kolik času vám zabere odpovídání na dotazy hostů? Cena, pes, parkování, "
+        "snídaně, storno, pořád dokola.",
+        "Jmenuju se Matyáš a s kamarádem Kryštofem nastavujeme menším ubytováním "
+        "asistenta, který každý příchozí dotaz přečte a připraví na něj odpověď ve "
+        "vašem stylu, rovnou do konceptů ve vaší schránce. Vy ji jen zkontrolujete "
+        "a odešlete. U dotazů na termín odpověď předchystá a vy doplníte, jestli "
+        "máte volno. Nic se neodesílá samo.",
+        "Nemusíte mi věřit naslepo. Přepošlete mi dva nebo tři dotazy, které vám "
+        "chodí nejčastěji (klidně bez jmen hostů), a pošlu vám zpátky, jak by na ně "
+        "asistent odpověděl. Nic to nestojí a do schránky vám nikdo nesahá.",
+        "Kdyby se vám odpovědi líbily, nastavíme vám ho na měsíc zdarma. Víc o něm "
+        "je na strankyprovas.cz/asistent.",
+    ),
+    "asistent-eshop": (
+        "Dobrý den,",
+        "kolik času vám denně zabere zákaznická pošta? Kde je moje objednávka, jak "
+        "vrátit zboží, kdy to bude skladem.",
+        "Jmenuju se Matyáš a s kamarádem Kryštofem provozujeme vlastní e-shopy. Na "
+        "zákaznickou poštu jsme si postavili asistenta, který každý dotaz přečte "
+        "a připraví odpověď ve vašem stylu a podle vašich pravidel pro dopravu, "
+        "vrácení a reklamace, rovnou do konceptů ve vaší schránce. Vy ji jen "
+        "zkontrolujete a odešlete, nic se neodesílá samo. Teď ho nastavujeme "
+        "i dalším obchodům.",
+        "Nemusíte mi věřit naslepo. Přepošlete mi dva nebo tři dotazy, které vám "
+        "chodí nejčastěji (klidně bez jmen zákazníků), a pošlu vám zpátky, jak by "
+        "na ně asistent odpověděl. Nic to nestojí a do schránky vám nikdo nesahá.",
+        "Kdyby se vám odpovědi líbily, nastavíme vám ho na měsíc zdarma. Víc o něm "
+        "je na strankyprovas.cz/asistent.",
+    ),
+}
+
+ASSISTANT_SUBJECTS = {
+    "asistent-ubyt": ASSISTANT_SUBJECT_UBYT,
+    "asistent-eshop": ASSISTANT_SUBJECT_ESHOP,
+}
+
+
+def assistant_email_for_variant(varianta: str, name: str = "") -> dict:
+    """Hotový asistentský mail pro variantu 'asistent-ubyt' / 'asistent-eshop'."""
+    odstavce = _ASSISTANT_ODSTAVCE[varianta]
+    body = "\n\n".join(odstavce) + "\n\n" + _ASSISTANT_PODPIS
+    odkaz = f'<a href="{ASSISTANT_URL}">{_ASSISTANT_URL_TEXT}</a>'
+    html_body = (
+        '<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.6;color:#222">'
+        + "".join(f"<p>{o.replace(_ASSISTANT_URL_TEXT, odkaz)}</p>" for o in odstavce)
+        + "<p>" + _ASSISTANT_PODPIS.replace("\n", "<br>") + "</p>"
+        + "</div>"
+    )
+    return {"subject": ASSISTANT_SUBJECTS[varianta], "body": body, "html_body": html_body,
+            "to_name": name, "ab_variant": varianta, "framing": "asistent"}
+
+
 def generate_assistant_email(restaurant: dict, city: str = "Praha") -> dict:
-    """AB test těla mailu: 'asistent' (původní) vs 'asistent-b' (hook otázkou).
-    Výběr deterministicky dle e-mailu (sůl 'ab:'), nezávisle na splitu web/asistent."""
-    if market_of(restaurant.get("industry", "")) == "sk":
+    """Asistentský mail podle oboru: penzion → 'asistent-ubyt', eshop → 'asistent-eshop'.
+
+    Jiný obor (a celý slovenský trh) asistentskou kampaň nemá → ValueError,
+    ať se mail omylem nepošle cílovce, pro kterou text není psaný.
+    """
+    from kampan import varianta_asistenta
+    industry = restaurant.get("industry", "")
+    if market_of(industry) == "sk":
         # Pojistka: asistentský mail existuje jen česky, na Slovensko nesmí.
         raise ValueError("Kampaň 'asistent' nemá slovenskou verzi – pro slovenský trh ji nevolat.")
-    name = restaurant.get("name", "")
-    _seed = "ab:" + (restaurant.get("email") or name).lower()
-    if int(hashlib.md5(_seed.encode("utf-8")).hexdigest(), 16) % 2 == 1:
-        return _assistant_email_b(name)
-    body = (
-        "Dobrý den,\n\n"
-        "jmenuju se Matyáš a s kamarádem Kryštofem pomáháme menším podnikům v Česku "
-        "ušetřit čas, který jim ujídají e-maily.\n\n"
-        "Nastavíme vám asistenta, který hlídá vaši schránku a na zákaznické dotazy "
-        "připraví odpověď v tónu vašeho podniku — rovnou do vašich Konceptů. Vy ji jen "
-        "přečtete a odešlete. Nic se neodešle samo, máte to plně pod kontrolou.\n\n"
-        "Postupně ho nasazujeme podnikům, kterým e-maily berou spoustu času — třeba i "
-        "oční ordinaci v Brně, která to shrnula takhle:\n\n"
-        "„Naprostá spokojenost. Odpovědi se mi připravují rovnou do konceptů — jen "
-        "přečtu a odešlu. Ušetří mi to spoustu času a místo hodin nad e-maily se můžu "
-        "věnovat práci v ordinaci. Moc doporučuji.“ — Oční ordinace Hrnčířská, Brno\n\n"
-        "Rádi vám to nastavíme na měsíc zdarma a nezávazně, ať sami vidíte, jestli vám "
-        "to sedne. Víc tady: https://strankyprovas.cz/asistent/\n\n"
-        "Kdyby vás to zajímalo, stačí odepsat.\n\n"
-        "Hezký den,\n"
-        "Matyáš a Kryštof\n"
-        "StránkyProVás"
-    )
-    html_body = (
-        '<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.6;color:#222">'
-        '<p>Dobrý den,</p>'
-        '<p>jmenuju se Matyáš a s kamarádem Kryštofem pomáháme menším podnikům v Česku ušetřit čas, který jim ujídají e-maily.</p>'
-        '<p>Nastavíme vám asistenta, který hlídá vaši schránku a na zákaznické dotazy připraví odpověď <b>v tónu vašeho podniku — rovnou do vašich Konceptů</b>. Vy ji jen přečtete a odešlete. <b>Nic se neodešle samo</b>, máte to plně pod kontrolou.</p>'
-        '<p>Postupně ho nasazujeme podnikům, kterým e-maily berou spoustu času — třeba i oční ordinaci v Brně, která to shrnula takhle:</p>'
-        '<blockquote style="margin:0;padding:10px 16px;border-left:3px solid #3F6E60;color:#444;font-style:italic">'
-        '„Naprostá spokojenost. Odpovědi se mi připravují rovnou do konceptů — jen přečtu a odešlu. Ušetří mi to spoustu času a místo hodin nad e-maily se můžu věnovat práci v ordinaci. Moc doporučuji.“'
-        '<br><span style="font-style:normal;color:#666">— Oční ordinace Hrnčířská, Brno</span></blockquote>'
-        '<p>Rádi vám to nastavíme na <b>měsíc zdarma a nezávazně</b>, ať sami vidíte, jestli vám to sedne. Víc tady: <a href="https://strankyprovas.cz/asistent/">strankyprovas.cz/asistent/</a></p>'
-        '<p>Kdyby vás to zajímalo, stačí odepsat.</p>'
-        '<p>Hezký den,<br>Matyáš a Kryštof<br>StránkyProVás</p>'
-        '</div>'
-    )
-    return {"subject": ASSISTANT_SUBJECT, "body": body, "html_body": html_body,
-            "to_name": name, "ab_variant": "asistent", "framing": "asistent"}
-
-
-def _assistant_email_b(name: str) -> dict:
-    """Varianta B — otvírák otázkou na bolest, kratší citace, CTA otázkou."""
-    body = (
-        "Dobrý den,\n\n"
-        "trávíte každý den zbytečně moc času odpovídáním na e-maily od zákazníků?\n\n"
-        "Jmenuju se Matyáš a s kamarádem Kryštofem pomáháme českým podnikům přesně "
-        "s tímhle: nastavíme vám asistenta, který příchozí dotazy přečte a připraví "
-        "odpovědi v tónu vašeho podniku — rovnou do konceptů ve vaší schránce. Vy je "
-        "jen zkontrolujete a odešlete. Nic se neodesílá samo, všechno máte plně pod "
-        "kontrolou.\n\n"
-        "Asistenta využívá například oční ordinace v Brně:\n\n"
-        "„Ušetří mi to spoustu času a místo hodin nad e-maily se můžu věnovat práci "
-        "v ordinaci. Moc doporučuji.“ — Oční ordinace Hrnčířská, Brno\n\n"
-        "Rádi vám ho nastavíme na celý měsíc zdarma a bez závazků, ať si sami "
-        "vyzkoušíte, kolik času vám ušetří. Víc tady: "
-        "https://strankyprovas.cz/asistent/\n\n"
-        "Měli byste zájem si ho nezávazně vyzkoušet?\n\n"
-        "Hezký den,\n"
-        "Matyáš a Kryštof\n"
-        "StránkyProVás"
-    )
-    html_body = (
-        '<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.6;color:#222">'
-        '<p>Dobrý den,</p>'
-        '<p>trávíte každý den zbytečně moc času odpovídáním na e-maily od zákazníků?</p>'
-        '<p>Jmenuju se Matyáš a s kamarádem Kryštofem pomáháme českým podnikům přesně s tímhle: '
-        'nastavíme vám asistenta, který příchozí dotazy přečte a připraví odpovědi '
-        '<b>v tónu vašeho podniku — rovnou do konceptů ve vaší schránce</b>. Vy je jen '
-        'zkontrolujete a odešlete. <b>Nic se neodesílá samo</b>, všechno máte plně pod kontrolou.</p>'
-        '<p>Asistenta využívá například oční ordinace v Brně:</p>'
-        '<blockquote style="margin:0;padding:10px 16px;border-left:3px solid #3F6E60;color:#444;font-style:italic">'
-        '„Ušetří mi to spoustu času a místo hodin nad e-maily se můžu věnovat práci v ordinaci. Moc doporučuji.“'
-        '<br><span style="font-style:normal;color:#666">— Oční ordinace Hrnčířská, Brno</span></blockquote>'
-        '<p>Rádi vám ho nastavíme na <b>celý měsíc zdarma a bez závazků</b>, ať si sami vyzkoušíte, '
-        'kolik času vám ušetří. Víc tady: <a href="https://strankyprovas.cz/asistent/">strankyprovas.cz/asistent/</a></p>'
-        '<p>Měli byste zájem si ho nezávazně vyzkoušet?</p>'
-        '<p>Hezký den,<br>Matyáš a Kryštof<br>StránkyProVás</p>'
-        '</div>'
-    )
-    return {"subject": ASSISTANT_SUBJECT, "body": body, "html_body": html_body,
-            "to_name": name, "ab_variant": "asistent-b", "framing": "asistent"}
+    varianta = varianta_asistenta(industry)
+    if not varianta:
+        raise ValueError(f"Kampaň 'asistent' není určená pro obor '{industry}'.")
+    return assistant_email_for_variant(varianta, restaurant.get("name", ""))
