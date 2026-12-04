@@ -76,6 +76,10 @@ _SK_NAZEV_OBSAHUJE = (
     "zariadenie socialnych", "centrum socialnych", "vyskumny ustav",
     "policajn", "policia", "hasicsk", "ozbrojen", "vazensk", "justicn",
     "diakonia", "rozpoctova organizacia", "neziskova organizacia",
+    # 4. 12. 2026: první běh pustil „Psychosociálne centrum mestská príspevková
+    # org." a „Súkromné centrum špeciálno-pedagogického poradenstva".
+    "prispevkova org", "rozpoctova org", "pedagogickeho poradenstva",
+    "specialno-pedagogick",
 )
 
 
