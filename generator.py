@@ -4,7 +4,7 @@ Generátor demo stránek – používá master šablonu z template/index.html
 import os
 import random
 from urllib.parse import quote_plus
-from industries import get_industry
+from industries import get_industry, market_of
 
 # Skloňování měst do lokálu (pro "v [město]" ve větě)
 CITY_LOCATIVE = {
@@ -49,6 +49,8 @@ INDUSTRY_TEMPLATES = {
     "vyziva": "psycholog.html",
     "kouc": "psycholog.html",
     "veterinar": "zubni.html",
+    # 4. 12. 2026: Slovensko — slovenský překlad šablony psychologa.
+    "psycholog_sk": "psycholog_sk.html",
 }
 
 # A/B test šablon pro masáže (14. 9. 2026). Tři varianty; kterou kontakt
@@ -186,6 +188,8 @@ def generate_demo(restaurant_data, template_path=None):
     else:
         maps_embed = f"https://maps.google.com/maps?q={quote_plus(address)}&output=embed"
 
+    _sk = market_of(industry_key) == "sk"
+
     # POZOR: delší/konkrétnější klíče musí být před kratšími (ABOUT_SHORT před ABOUT atd.)
     replacements = [
         ("RESTAURANT_SHORT_NAME",    short_name),
@@ -198,8 +202,8 @@ def generate_demo(restaurant_data, template_path=None):
         ("RESTAURANT_NAME",          name),
         ("RESTAURANT_TAGLINE",       tagline),
         ("RESTAURANT_SUBTITLE",      subtitle),
-        ("RESTAURANT_PHONE",         phone or "+420 000 000 000"),
-        ("RESTAURANT_EMAIL",         email or "info@restaurace.cz"),
+        ("RESTAURANT_PHONE",         phone or ("+421 900 000 000" if _sk else "+420 000 000 000")),
+        ("RESTAURANT_EMAIL",         email or ("info@vasaprax.sk" if _sk else "info@restaurace.cz")),
         ("RESTAURANT_RATING",        str(rating)),
         ("RESTAURANT_REVIEWS",       str(int(reviews))),
         ("PHOTO_1",                  photo1),

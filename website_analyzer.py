@@ -49,6 +49,10 @@ def analyze_technical(url):
         "nepracuji", "nepřijímám nové klienty", "provoz ukončen",
         "ukončili jsme činnost", "ukončení provozu", "trvale zavřeno",
         "již nefunguje", "činnost ukončena",
+        # slovensky (4. 12. 2026, kampaň Slovensko)
+        "neprijímam nových klientov", "neprijímame nových klientov",
+        "prevádzka ukončená", "ukončili sme činnosť", "ukončenie prevádzky",
+        "trvalo zatvorené", "činnosť ukončená",
     )
     page_text = " ".join(soup.get_text(" ").lower().split())
     for _ph in _CLOSED_PHRASES:

@@ -17,6 +17,8 @@ import requests
 
 from gmail_draft import get_gmail_service
 from sheets import get_or_create_sheet, get_existing_emails, mark_email_sent
+from config import MARKET_HEADER, SK_SENDER_EMAIL
+from industries import market_of
 
 DEMO_URL_RE = re.compile(r"https://strankyprovas\.github\.io/[A-Za-z0-9._~\-/]+")
 
@@ -40,6 +42,7 @@ VLASTNI_ADRESY = {
     "strankyprovas@strankyprovas.cz",
     "matyas@strankyprovas.cz",
     "krystofholec@strankyprovas.cz",
+    "info@strankyprevas.sk",
 }
 
 
@@ -86,6 +89,78 @@ def get_draft_info(service, draft_id):
     headers = draft["message"].get("payload", {}).get("headers", [])
     info = {h["name"]: h["value"] for h in headers if h["name"] in ("To", "Subject")}
     return info.get("To", "?"), info.get("Subject", "?")
+
+
+def get_draft_meta(service, draft_id):
+    """Jako get_draft_info, navíc vrací hodnotu hlavičky X-SPV-Market ("" když chybí)."""
+    draft = service.users().drafts().get(userId="me", id=draft_id, format="metadata").execute()
+    headers = draft["message"].get("payload", {}).get("headers", [])
+    info = {h["name"]: h["value"] for h in headers if h["name"] in ("To", "Subject")}
+    trh = ""
+    for h in headers:
+        if h.get("name", "").lower() == MARKET_HEADER.lower():
+            trh = (h.get("value") or "").strip().lower()
+    return info.get("To", "?"), info.get("Subject", "?"), trh
+
+
+# ── Slovensko ────────────────────────────────────────────────────────────────
+# Slovenský draft se pozná podle hlavičky X-SPV-Market: sk (gmail_draft.py).
+# Pojistky pro případ, že by hlavička cestou zmizela: slovenský předmět
+# a odkaz na demo ve slovenském repu (…github.io/<něco>-sk/…). Stačí jeden
+# signál — omyl směrem „slovenský mail přes českou schránku“ je horší než
+# draft, který zůstane ležet.
+_OUTREACH_PREDMETY_SK = ("pripravil som vám ukážku",)
+_DEMO_SK_RE = re.compile(r"https://strankyprovas\.github\.io/([a-z0-9]+)-sk/")
+
+
+def urci_trh(hlavicka="", predmet="", demo_url=""):
+    """Vrátí "sk" nebo "cz" pro draft podle hlavičky, předmětu a odkazu na demo."""
+    if (hlavicka or "").strip().lower() == "sk":
+        return "sk"
+    p = (predmet or "").strip().lower()
+    if any(k in p for k in _OUTREACH_PREDMETY_SK):
+        return "sk"
+    if demo_url and _DEMO_SK_RE.search(demo_url):
+        return "sk"
+    return "cz"
+
+
+def odvetvi_z_dema(demo_url):
+    """…github.io/psycholog-sk/slug/ → "psycholog_sk" (pro sloupec Odvětví)."""
+    m = _DEMO_SK_RE.search(demo_url or "")
+    return f"{m.group(1)}_sk" if m else "neznamy_sk"
+
+
+def _sk_user():
+    return (os.environ.get("M365_SK_USER") or SK_SENDER_EMAIL).strip()
+
+
+def _sk_account():
+    """(user, heslo) slovenské schránky, nebo None, když heslo není nastavené.
+
+    Bez hesla se slovenské drafty NEPOSÍLAJÍ vůbec (zůstanou ležet) — nikdy
+    nejdou přes Gmail ani přes českou rotaci.
+    """
+    user = _sk_user()
+    pwd = os.environ.get("M365_SK_PASSWORD") or ""
+    return (user, pwd) if (user and pwd) else None
+
+
+def _priprav_sk_zpravu(msg, user, reply_to=""):
+    """Upraví zprávu ze slovenského draftu těsně před odesláním.
+
+    From = slovenská schránka (draft vzniká s českou adresou, kterou Gmail
+    zná), české Reply-To pryč (odpovědi mají jít na slovenskou schránku;
+    jiná adresa jen když je výslovně v M365_SK_REPLY_TO) a interní hlavička
+    trhu se příjemci neposílá.
+    """
+    for h in ("From", "Reply-To", MARKET_HEADER, "Sender", "Return-Path"):
+        while msg[h] is not None:
+            del msg[h]
+    msg["From"] = _od_koho(user)
+    if (reply_to or "").strip():
+        msg["Reply-To"] = reply_to.strip()
+    return msg
 
 
 _MX_CACHE = {}
@@ -162,6 +237,10 @@ def _m365_accounts():
             except ValueError:
                 vaha_hl = 4
             ucty = [(u, p)] * vaha_hl + ucty
+        # Slovenská schránka do české rotace nepatří, ani kdyby se do
+        # M365_ACCOUNTS dostala omylem — česká pošta přes ni nesmí odejít.
+        sk = _sk_user().lower()
+        ucty = [x for x in ucty if x[0].lower() != sk]
         _M365_ACCOUNTS = ucty
     return _M365_ACCOUNTS
 
@@ -172,17 +251,24 @@ _OUTREACH_PREDMETY = (
 )
 
 
-def _je_outreach(predmet):
+def _je_outreach(predmet, market="cz"):
     """True jen pro strojové oslovovací maily (podle předmětu), ne pro ruční poštu."""
     p = (predmet or "").strip().lower()
     if p.startswith(("re:", "fwd:", "fw:")):
         return False
+    if market == "sk":
+        return any(k in p for k in _OUTREACH_PREDMETY_SK)
     return any(k in p for k in _OUTREACH_PREDMETY)
 
 
-def _nazev_z_predmetu(predmet):
+def _nazev_z_predmetu(predmet, market="cz"):
     """Z předmětu „Název podniku – připravil jsem vám ukázku webu" vytáhne název."""
     p = predmet or ""
+    if market == "sk":
+        for oddel in (" – pripravil", " - pripravil"):
+            if oddel in p:
+                return p.split(oddel)[0]
+        return ""
     for oddel in (" – připravil", " - připravil", "demo stránka pro ", "ukázku pro "):
         if oddel in p:
             return p.split(oddel)[0] if "připravil" in oddel else p.split(oddel)[1].split(" příští")[0]
@@ -279,8 +365,56 @@ def _send_via_m365(service, draft_id):
         print(f"           ⚠️  Draft se nepodařilo smazat po odeslání: {e}")
 
 
-def send_draft(service, draft_id):
+def _send_via_m365_sk(service, draft_id):
+    """Odešle SLOVENSKÝ draft přes slovenskou schránku (M365 SMTP) a draft smaže.
+
+    Záměrně oddělené od české cesty: žádná rotace, žádná náhrada jinou
+    schránkou. Když heslo chybí nebo přihlášení selže, vyhodí výjimku a draft
+    zůstane v Gmailu.
+    """
+    import base64 as _b64
+    import smtplib
+    from email import message_from_bytes
+    ucet = _sk_account()
+    if not ucet:
+        raise RuntimeError("Slovenská schránka není nastavená (chybí M365_SK_PASSWORD).")
+    user, pwd = ucet
+    draft = service.users().drafts().get(
+        userId="me", id=draft_id, format="raw").execute()
+    raw = _b64.urlsafe_b64decode(draft["message"]["raw"])
+    msg = _priprav_sk_zpravu(message_from_bytes(raw), user,
+                             os.environ.get("M365_SK_REPLY_TO", ""))
+    last_err = None
+    for attempt in range(3):
+        try:
+            with smtplib.SMTP("smtp.office365.com", 587, timeout=60) as smtp:
+                smtp.ehlo()
+                smtp.starttls()
+                smtp.ehlo()
+                smtp.login(user, pwd)
+                smtp.send_message(msg)
+            _M365_POCTY[user] = _M365_POCTY.get(user, 0) + 1
+            print(f"           ✉️  odesláno přes {user} (SK)")
+            break
+        except smtplib.SMTPAuthenticationError:
+            raise  # žádná jiná schránka se nezkouší
+        except Exception as e:
+            last_err = e
+            print(f"           ⏳ M365 SMTP chyba (SK), pokus {attempt+1}/3: {e}")
+            time.sleep(20 * (attempt + 1))
+    else:
+        raise last_err
+    try:
+        service.users().drafts().delete(userId="me", id=draft_id).execute()
+    except Exception as e:
+        print(f"           ⚠️  Draft se nepodařilo smazat po odeslání: {e}")
+
+
+def send_draft(service, draft_id, market="cz"):
     import re
+    if market == "sk":
+        # Slovenský draft: jen slovenská schránka, nikdy Gmail ani česká rotace.
+        return _send_via_m365_sk(service, draft_id)
     if _m365_accounts():
         return _send_via_m365(service, draft_id)
     for attempt in range(10):
@@ -324,6 +458,11 @@ def main():
     # z tabulky, takže platí napříč všemi běhy dne. 0 = vypnuto.
     parser.add_argument("--daily-cap", type=int, default=0,
                         help="Denní strop odeslaných napříč běhy (0 = bez stropu)")
+    # Slovensko má vlastní strop (zahřívání nové schránky) a do českého se
+    # nepočítá. 0 = slovenské drafty se neposílají vůbec.
+    parser.add_argument("--sk-daily-cap", type=int,
+                        default=int(os.environ.get("SK_DAILY_CAP") or 10),
+                        help="Denní strop SLOVENSKÝCH mailů napříč běhy (default 10, 0 = neposílat)")
     parser.add_argument("--dry-run", action="store_true", help="Jen vypíše drafty, nic neposílá")
     parser.add_argument("--limit", type=int, default=0,
                         help="Max. počet odeslaných e-mailů za běh (0 = bez omezení)")
@@ -340,7 +479,8 @@ def main():
     print("📊 Načítám již oslovené kontakty ze Sheetu...")
     sheet = get_or_create_sheet()
     already_sent = set()
-    sent_today = 0
+    sent_today = 0      # jen ČESKÉ řádky (slovenské mají vlastní strop)
+    sk_sent_today = 0   # řádky, jejichž Odvětví končí na _sk
     try:
         all_values = sheet.get_all_values()
         if len(all_values) > 1:
@@ -348,6 +488,7 @@ def main():
             email_col = header.index("Email") if "Email" in header else 3
             stav_col = header.index("Stav") if "Stav" in header else 10
             datum_col = header.index("Datum emailu") if "Datum emailu" in header else 9
+            odv_col = header.index("Odvětví") if "Odvětví" in header else 19
             dnes = datetime.now().strftime("%d.%m.%Y")
             for row in all_values[1:]:
                 email_val = row[email_col].lower().strip() if len(row) > email_col else ""
@@ -356,17 +497,49 @@ def main():
                     already_sent.add(email_val)
                     datum_val = row[datum_col].strip() if len(row) > datum_col else ""
                     if datum_val.startswith(dnes):
-                        sent_today += 1
+                        odv_val = row[odv_col].strip() if len(row) > odv_col else ""
+                        if market_of(odv_val) == "sk":
+                            sk_sent_today += 1
+                        else:
+                            sent_today += 1
     except Exception as e:
         print(f"   ⚠️  Nepodařilo se načíst Sheet: {e}")
     print(f"   Již osloveno: {len(already_sent)} kontaktů, z toho dnes: {sent_today}\n")
 
+    # ── Slovensko: vlastní účet a vlastní strop ──
+    sk_ucet = _sk_account()
+    sk_zbyva = max(0, args.sk_daily_cap - sk_sent_today)
+    sk_vypnuto = ""     # důvod, proč se v tomto běhu slovenské drafty už neposílají
+    sk_sent = 0
+    sk_ponechano = 0
+    if sk_ucet or sk_sent_today:
+        print(f"🇸🇰 Slovensko: dnes odesláno {sk_sent_today}, strop {args.sk_daily_cap}, "
+              f"zbývá {sk_zbyva}" + ("" if sk_ucet else " (heslo schránky není nastavené)") + "\n")
+
+    def sk_mozne():
+        return bool(sk_ucet) and not sk_vypnuto and sk_zbyva > 0
+
+    def sk_proc_ne():
+        if not sk_ucet:
+            return "chybí M365_SK_PASSWORD"
+        if sk_vypnuto:
+            return sk_vypnuto
+        if sk_zbyva <= 0:
+            return f"slovenský denní strop {args.sk_daily_cap} vyčerpán"
+        return ""
+
+    # Český strop/limit vyčerpán, ale slovenské drafty se ještě smí posílat:
+    # české drafty se pak jen přeskakují (nic se s nimi neděje).
+    cz_stop = False
     if args.daily_cap > 0:
         zbyva = args.daily_cap - sent_today
         if zbyva <= 0:
             print(f"🧢 Denní strop {args.daily_cap} už je vyčerpán ({sent_today} dnes), končím.")
-            return
-        if not args.limit or args.limit > zbyva:
+            if not sk_mozne():
+                return
+            print("   (pokračuji jen kvůli slovenským draftům)")
+            cz_stop = True
+        elif not args.limit or args.limit > zbyva:
             print(f"🧢 Denní strop: do {args.daily_cap} zbývá {zbyva}, snižuji limit běhu.")
             args.limit = zbyva
 
@@ -427,12 +600,25 @@ def main():
     for i, draft in enumerate(drafts, 1):
         draft_id = draft["id"]
         try:
-            to, subject = get_draft_info(service, draft_id)
+            to, subject, _trh_hl = get_draft_meta(service, draft_id)
         except Exception:
             continue
+        market = urci_trh(_trh_hl, subject)
 
         to_email = to.lower().strip()
         ts = datetime.now().strftime("%H:%M:%S")
+
+        if market == "sk":
+            # Slovenský draft, který teď poslat nejde (chybí heslo, strop,
+            # předchozí chyba): NECHAT BÝT. Nemazat, neposílat jinudy.
+            _proc = sk_proc_ne()
+            if _proc:
+                print(f"[{ts}] [{i}/{len(drafts)}] ⏸️  SK draft ponechán ({_proc}) → {to}")
+                sk_ponechano += 1
+                skipped_count += 1
+                continue
+        elif cz_stop:
+            continue
 
         # Vlastní adresy nikdy neoslovovat. Testovací a ručně psané drafty
         # (např. z ověřování odesílatele) jinak sender pošle jako outreach –
@@ -445,8 +631,8 @@ def main():
         # Instituce (školy, nemocnice, úřady) neoslovujeme. Platí JEN pro strojově
         # vyrobené oslovovací drafty — ruční poštu (odpovědi klientům) to nesmí
         # zastavit. Draft se rovnou maže, jinak by ucpával frontu.
-        if _je_outreach(subject):
-            _duvod_inst = je_instituce(_nazev_z_predmetu(subject), to_email)
+        if _je_outreach(subject, market):
+            _duvod_inst = je_instituce(_nazev_z_predmetu(subject, market), to_email, market=market)
             if _duvod_inst:
                 print(f"[{ts}] [{i}/{len(drafts)}] 🏛️  Instituce, neoslovujeme ({_duvod_inst}) — mažu draft → {to}")
                 if not args.dry_run:
@@ -456,7 +642,7 @@ def main():
                         print(f"           ⚠️  Smazání selhalo: {e}")
                 skipped_count += 1
                 continue
-            _zahr = je_zahranicni(to_email)
+            _zahr = je_zahranicni(to_email, market=market)
             if _zahr:
                 print(f"[{ts}] [{i}/{len(drafts)}] 🌍 Zahraniční doména ({_zahr}) — mažu draft")
                 if not args.dry_run:
@@ -503,6 +689,16 @@ def main():
         # ⚠️ Neodesílat, dokud demo není živé – jinak příjemce klikne na 404.
         # (GitHub Pages build zaostává za pushem; draft zůstane a pošle se příště.)
         demo_url = get_draft_demo_url(service, draft_id)
+        if market != "sk" and urci_trh("", "", demo_url or "") == "sk":
+            # Hlavička i předmět chybí, ale demo je ze slovenského repa →
+            # zacházet jako se slovenským draftem (nikdy přes českou schránku).
+            market = "sk"
+            _proc = sk_proc_ne()
+            if _proc:
+                print(f"[{ts}] [{i}/{len(drafts)}] ⏸️  SK draft ponechán ({_proc}) → {to}")
+                sk_ponechano += 1
+                skipped_count += 1
+                continue
         if demo_url and not demo_is_live(demo_url):
             # 24. 11. 2026: samočistka sirotků. Když je draft starší než 3 dny
             # a demo pořád 404, demo už NIKDY nevznikne (soubory se ztratily
@@ -545,15 +741,30 @@ def main():
             continue
 
         if args.dry_run:
-            print(f"[{ts}] [{i}/{len(drafts)}] {to} | {subject}")
+            print(f"[{ts}] [{i}/{len(drafts)}] {to} | {subject}" + (" [SK]" if market == "sk" else ""))
         else:
-            print(f"[{ts}] [{i}/{len(drafts)}] Odesílám → {to} | {subject}")
-            send_draft(service, draft_id)
+            print(f"[{ts}] [{i}/{len(drafts)}] Odesílám → {to} | {subject}" + (" [SK]" if market == "sk" else ""))
+            if market == "sk":
+                try:
+                    send_draft(service, draft_id, market="sk")
+                except Exception as e:
+                    # Slovenská chyba nesmí shodit českou dávku. Draft zůstává.
+                    print(f"           ⚠️  SK odeslání selhalo ({type(e).__name__}: {e}) — "
+                          f"slovenské drafty v tomto běhu dál neposílám.")
+                    sk_vypnuto = "předchozí chyba odeslání"
+                    skipped_count += 1
+                    if cz_stop:
+                        break
+                    continue
+                sk_sent += 1
+                sk_zbyva -= 1
+            else:
+                send_draft(service, draft_id)
+                sent_count += 1
             sent_this_run.add(to_email)
-            sent_count += 1
             # Označ jako osloveno v Sheetu
             try:
-                if mark_email_sent(sheet, to):
+                if mark_email_sent(sheet, to, **({"odvetvi": odvetvi_z_dema(demo_url)} if market == "sk" else {})):
                     nezapsano_v_rade = 0
                 else:
                     nezapsano_v_rade += 1
@@ -568,8 +779,13 @@ def main():
                 print(f"           ⚠️  Sheet update selhal: {e}")
             print(f"           ✓ Odesláno")
 
-            if args.limit and sent_count >= args.limit:
+            if market != "sk" and args.limit and sent_count >= args.limit:
                 print(f"\n📭 Dosažen limit {args.limit} e-mailů pro tento běh, končím.")
+                if not sk_mozne():
+                    break
+                print("   (pokračuji jen kvůli slovenským draftům)")
+                cz_stop = True
+            if cz_stop and not sk_mozne():
                 break
 
             if i < len(drafts):
@@ -583,6 +799,8 @@ def main():
                 time.sleep(pauza)
 
     print(f"\nHotovo! {'(dry run)' if args.dry_run else f'Odesláno {sent_count}, přeskočeno {skipped_count}.'}")
+    if sk_sent or sk_ponechano:
+        print(f"Slovensko: odesláno {sk_sent}, ponecháno v konceptech {sk_ponechano}.")
     if _M365_POCTY:
         print("Rozdělení podle schránek (warm-up):")
         for adresa, pocet in sorted(_M365_POCTY.items(), key=lambda x: -x[1]):

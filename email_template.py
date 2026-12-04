@@ -8,7 +8,7 @@ try:
     from config import PIXEL_BASE_URL
 except ImportError:
     PIXEL_BASE_URL = ""
-from industries import get_industry
+from industries import get_industry, market_of
 
 
 def _tracking_pixel_html(slug: str) -> str:
@@ -608,7 +608,140 @@ INDUSTRY_TEXTS = {
 }
 
 
+# ─────────────────────────────────────────────────────────────────────────────
+# SLOVENSKO (testovací kampaň od 12/2026) — značka StránkyPreVás
+# Texty jsou schválně jiné než české: krátké, bez odrážek a pomlček, psané
+# jako od jednoho člověka. Žádné A/B varianty (malý objem, není z čeho měřit),
+# žádný tracking pixel (nová schránka, doručitelnost má přednost) a žádná AI
+# personalizace (prompty jsou české; cizí jazyk v mailu je nejhorší možná chyba).
+# ─────────────────────────────────────────────────────────────────────────────
+from config import SK_SENDER_COMPANY, SK_SENDER_WEBSITE
+
+# Cena na slovenském webu: 350 € ročně se vším (doména, hosting, úpravy),
+# nic předem. Česká AI varianta mailu cenu uvádí (500 Kč měsíčně se vším),
+# slovenský mail ji uvádí stejně, jen přepočtenou na slovenskou nabídku.
+SK_CENA_VETA = ("Celé to stojí 350 € ročne, v cene je doména, hosting aj všetky "
+                "úpravy a vopred sa neplatí nič.")
+
+# Jedna věta na konci každého slovenského mailu (odhlášení).
+SK_ODHLASENIE = ("Ak si neželáte, aby som vám ešte písal, stačí odpovedať na "
+                 "tento e-mail a viac sa neozvem.")
+
+SK_PODPIS = ("Matyáš Vrba", SK_SENDER_COMPANY, SK_SENDER_WEBSITE.replace("https://", ""))
+
+# Reálné klientské weby (české) jako reference.
+SK_REFERENCIE = "avis-terapie.cz alebo terapiepolacek.cz"
+
+# Město v lokálu VČETNĚ předložky (v/vo/na). Neznámé město = věta bez města,
+# stejně jako v české větvi (skloňovat heuristikou je nespolehlivé).
+SK_CITY_LOCATIVE = {
+    "Bratislava": "v Bratislave", "Košice": "v Košiciach", "Prešov": "v Prešove",
+    "Žilina": "v Žiline", "Nitra": "v Nitre", "Banská Bystrica": "v Banskej Bystrici",
+    "Trnava": "v Trnave", "Trenčín": "v Trenčíne", "Martin": "v Martine",
+    "Poprad": "v Poprade", "Prievidza": "v Prievidzi", "Zvolen": "vo Zvolene",
+    "Považská Bystrica": "v Považskej Bystrici", "Nové Zámky": "v Nových Zámkoch",
+    "Michalovce": "v Michalovciach", "Spišská Nová Ves": "v Spišskej Novej Vsi",
+    "Komárno": "v Komárne", "Levice": "v Leviciach", "Humenné": "v Humennom",
+    "Bardejov": "v Bardejove", "Liptovský Mikuláš": "v Liptovskom Mikuláši",
+    "Lučenec": "v Lučenci", "Piešťany": "v Piešťanoch", "Ružomberok": "v Ružomberku",
+    "Topoľčany": "v Topoľčanoch", "Trebišov": "v Trebišove", "Čadca": "v Čadci",
+    "Dubnica nad Váhom": "v Dubnici nad Váhom", "Rimavská Sobota": "v Rimavskej Sobote",
+    "Partizánske": "v Partizánskom", "Pezinok": "v Pezinku",
+    "Vranov nad Topľou": "vo Vranove nad Topľou", "Dunajská Streda": "v Dunajskej Strede",
+    "Šaľa": "v Šali", "Hlohovec": "v Hlohovci", "Brezno": "v Brezne",
+    "Senica": "v Senici", "Nové Mesto nad Váhom": "v Novom Meste nad Váhom",
+    "Snina": "v Snine", "Senec": "v Senci", "Rožňava": "v Rožňave",
+    "Žiar nad Hronom": "v Žiari nad Hronom", "Dolný Kubín": "v Dolnom Kubíne",
+    "Bánovce nad Bebravou": "v Bánovciach nad Bebravou", "Púchov": "v Púchove",
+    "Malacky": "v Malackách", "Handlová": "v Handlovej", "Kežmarok": "v Kežmarku",
+    "Stará Ľubovňa": "v Starej Ľubovni", "Sereď": "v Seredi",
+    "Kysucké Nové Mesto": "v Kysuckom Novom Meste", "Galanta": "v Galante",
+    "Skalica": "v Skalici", "Detva": "v Detve", "Levoča": "v Levoči",
+    "Šamorín": "v Šamoríne", "Sabinov": "v Sabinove", "Revúca": "v Revúcej",
+    "Veľký Krtíš": "vo Veľkom Krtíši", "Myjava": "na Myjave",
+    "Zlaté Moravce": "v Zlatých Moravciach", "Bytča": "v Bytči",
+    "Moldava nad Bodvou": "v Moldave nad Bodvou", "Svidník": "vo Svidníku",
+    "Stupava": "v Stupave", "Holíč": "v Holíči", "Nová Dubnica": "v Novej Dubnici",
+    "Fiľakovo": "vo Fiľakove", "Štúrovo": "v Štúrove", "Kolárovo": "v Kolárove",
+    "Šurany": "v Šuranoch", "Banská Štiavnica": "v Banskej Štiavnici",
+    "Tvrdošín": "v Tvrdošíne", "Stropkov": "v Stropkove",
+    "Veľké Kapušany": "vo Veľkých Kapušanoch", "Modra": "v Modre",
+    "Krompachy": "v Krompachoch", "Vráble": "vo Vrábľoch",
+    "Námestovo": "v Námestove", "Trstená": "v Trstenej",
+}
+
+
+def sk_subject(name, category) -> str:
+    """Předmět slovenského mailu. Tvar „Název – pripravil som…“ je záměrný:
+    send_drafts.py podle něj pozná strojový slovenský outreach a vytáhne název."""
+    if category == "bez_webu":
+        return f"{name} – pripravil som vám ukážku webu"
+    return f"{name} – pripravil som vám ukážku nového webu"
+
+
+def generate_email_sk(restaurant, demo_url="", city=""):
+    """Slovenský oslovovací mail (psycholog_sk). Dvě varianty podle kategorie:
+    bez_webu / spatny_web. Vrací stejný slovník jako generate_email()."""
+    import html as _html
+
+    name = restaurant.get("name", "")
+    website = restaurant.get("website", "")
+    category = restaurant.get("category", "bez_webu")
+    domain = website.replace("https://", "").replace("http://", "").rstrip("/") if website else ""
+    if domain.startswith("www."):
+        domain = domain[4:]
+    kde = SK_CITY_LOCATIVE.get(city or "", "")
+
+    subject = sk_subject(name, category)
+
+    uvod = ("volám sa Matyáš a robím weby pre psychológov a terapeutov. "
+            f"Pri hľadaní psychológov{' ' + kde if kde else ''} som narazil na vašu prax ({name})")
+    if category == "bez_webu":
+        odstavec1 = (f"{uvod} a vlastný web som k nej nikde nenašiel. "
+                     f"Skúsil som vám preto pripraviť ukážku, ako by mohol vyzerať:")
+        po_ukazke = ("Texty aj fotky sú zatiaľ len ilustračné, vymenil by som ich za vaše. "
+                     "Ak web máte a ja som ho len prehliadol, ospravedlňujem sa a pokojne ma opravte.")
+    else:
+        odstavec1 = (f"{uvod} a pozrel som si váš web {domain}. Myslím, že by mu pomohla "
+                     f"modernejšia podoba, hlavne aby sa dobre čítal na mobile a rýchlo sa načítal. "
+                     f"Skúsil som vám preto pripraviť ukážku, ako by mohol vyzerať nový:")
+        po_ukazke = "Texty aj fotky sú zatiaľ len ilustračné, použil by som vaše."
+
+    reference = (f"Doteraz som robil weby hlavne v Česku, napríklad {SK_REFERENCIE}, "
+                 f"a teraz začínam aj na Slovensku. {SK_CENA_VETA}")
+    cta = "Ak by vás to zaujalo, stačí odpísať na tento e-mail a dohodneme sa na ďalšom."
+    podpis_plain = f"S pozdravom\n{SK_PODPIS[0]}\n{SK_PODPIS[1]}, {SK_PODPIS[2]}"
+
+    casti = ["Dobrý deň,", odstavec1]
+    if demo_url:
+        casti.append(demo_url)
+    casti += [po_ukazke, reference, cta, podpis_plain, SK_ODHLASENIE]
+    body = "\n\n".join(casti)
+
+    e = _html.escape
+    demo_html = f'<p><a href="{e(demo_url, quote=True)}">{e(demo_url)}</a></p>\n' if demo_url else ""
+    html_body = (
+        '<div style="font-family: Arial, sans-serif; font-size: 15px; line-height: 1.7; color: #222; max-width: 680px;">\n'
+        f"<p>Dobrý deň,</p>\n"
+        f"<p>{e(odstavec1)}</p>\n"
+        f"{demo_html}"
+        f"<p>{e(po_ukazke)}</p>\n"
+        f"<p>{e(reference)}</p>\n"
+        f"<p>{e(cta)}</p>\n"
+        f'<p style="margin-top:24px;">S pozdravom<br>{e(SK_PODPIS[0])}<br>'
+        f'{e(SK_PODPIS[1])}, <a href="{SK_SENDER_WEBSITE}">{e(SK_PODPIS[2])}</a></p>\n'
+        f'<p style="font-size:12px;color:#9a9a9a;margin-top:18px;border-top:1px solid #eee;padding-top:12px;">{e(SK_ODHLASENIE)}</p>\n'
+        "</div>"
+    )
+
+    return {"subject": subject, "body": body, "html_body": html_body, "to_name": name,
+            "ab_variant": "sk", "framing": "sk"}
+
+
 def generate_email(restaurant, demo_url="", city="Praha"):
+    # Slovenský trh má vlastní texty; česká větev níž se ho netýká.
+    if market_of(restaurant.get("industry", "")) == "sk":
+        return generate_email_sk(restaurant, demo_url=demo_url, city=city)
     name = restaurant.get("name", "")
     website = restaurant.get("website", "")
     category = restaurant.get("category", "bez_webu")

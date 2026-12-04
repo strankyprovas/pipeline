@@ -20,7 +20,7 @@ from scraper import (
     check_mx,
     extract_city,
 )
-from industries import get_industry, list_industries
+from industries import get_industry, list_industries, market_of
 from generator import save_demo
 from website_analyzer import assess_website
 import hashlib
@@ -85,6 +85,8 @@ INDUSTRY_DEMOS_DIR = {
     "vyziva":    os.path.join(BASE_DIR, "demos-vyziva"),
     "kouc":      os.path.join(BASE_DIR, "demos-kouc"),
     "veterinar": os.path.join(BASE_DIR, "demos-veterinar"),
+    # 4. 12. 2026: Slovensko — vlastní repo strankyprovas/psycholog-sk
+    "psycholog_sk": os.path.join(BASE_DIR, "demos-psycholog-sk"),
 }
 
 INDUSTRY_PAGES_URL = {
@@ -105,6 +107,7 @@ INDUSTRY_PAGES_URL = {
     "vyziva":    "https://strankyprovas.github.io/psycholog",
     "kouc":      "https://strankyprovas.github.io/psycholog",
     "veterinar": "https://strankyprovas.github.io/veterinar",
+    "psycholog_sk": "https://strankyprovas.github.io/psycholog-sk",
 }
 
 DEMOS_DIR = os.path.join(BASE_DIR, "demos")   # default (restaurace)
@@ -116,6 +119,10 @@ os.makedirs(OUTPUT_DIR, exist_ok=True)
 # Kolik restaurací načteme najednou (max 60 = 3 stránky Places API)
 BATCH_SIZE = 60
 
+class _BezFirmyCz(Exception):
+    """Vnitřní signál: pro tenhle trh se Firmy.cz nepoužívá."""
+
+
 def process_restaurants(city="Praha", target=5, used_domains: set | None = None, industry="restaurace"):
     """
     Prochází restaurace dokud nevygeneruje `target` hotových demo+draft.
@@ -126,6 +133,9 @@ def process_restaurants(city="Praha", target=5, used_domains: set | None = None,
 
     ind = get_industry(industry)
     ind_name = ind.get("name_cs", industry)
+    # "cz" nebo "sk" — slovenský trh hledá na Slovensku, nepoužívá Firmy.cz,
+    # má obrácený filtr domén, slovenské texty a značí drafty hlavičkou.
+    market = market_of(industry)
 
     demos_dir = INDUSTRY_DEMOS_DIR.get(industry, DEMOS_DIR)
     pages_base = INDUSTRY_PAGES_URL.get(industry, "https://strankyprovas.github.io/restaurace")
@@ -139,6 +149,7 @@ def process_restaurants(city="Praha", target=5, used_domains: set | None = None,
         city=city,
         num_results=BATCH_SIZE,
         osm_filter=ind.get("osm_filter", '["amenity"="restaurant"]'),
+        **({"market": market} if market != "cz" else {}),
     )
     print(f"  Nalezeno {len(places)} podniků k prověření (OSM)\n")
 
@@ -168,6 +179,9 @@ def process_restaurants(city="Praha", target=5, used_domains: set | None = None,
     # a hledání pokračuje na další stránky, místo aby vracelo pořád totéž.
     # Doplň výsledky z Firmy.cz (lepší pokrytí emailů/telefonů)
     try:
+        if market != "cz":
+            # Firmy.cz je český katalog — pro slovenský trh se nepoužívá vůbec.
+            raise _BezFirmyCz()
         from firmy_scraper import search_businesses_firmy_sync
         # Vyšší limit kvůli zaplněné databázi – hodně nálezů se přeskočí jako duplicity
         firmy_limit = min(30, max(target * 5, 20))
@@ -177,6 +191,8 @@ def process_restaurants(city="Praha", target=5, used_domains: set | None = None,
         print(f"  Firmy.cz: {len(firmy_places)} podniků\n", flush=True)
         # Firmy.cz PRVNÍ – mají přímé emaily, zpracujeme je dřív než OSM
         places = firmy_places + places
+    except _BezFirmyCz:
+        print("  ℹ️  Slovenský trh – Firmy.cz se přeskakuje (jen OSM)\n", flush=True)
     except Exception as e:
         import traceback
         print(f"  ⚠️  Firmy.cz scraping selhal: {e}", flush=True)
@@ -303,13 +319,14 @@ def process_restaurants(city="Praha", target=5, used_domains: set | None = None,
 
         # 1a3. Instituce (školy, nemocnice, úřady) – o webu tam nerozhoduje
         # příjemce mailu a nabídku spíš nahlásí jako spam.
-        _duvod_inst = je_instituce(name, email, website)
+        _duvod_inst = je_instituce(name, email, website, market=market)
         if _duvod_inst:
             print(f"  🏛️  Instituce, neoslovujeme – {_duvod_inst}\n")
             continue
 
         # 1a4. Zahraniční doména – český mail tam nedává smysl
-        _zahr = je_zahranicni(email, website)
+        # (slovenský trh obráceně: .sk je doma, .cz se přeskakuje)
+        _zahr = je_zahranicni(email, website, market=market)
         if _zahr:
             print(f"  🌍 Zahraniční doména ({_zahr}) – přeskakuji\n")
             continue
@@ -326,6 +343,8 @@ def process_restaurants(city="Praha", target=5, used_domains: set | None = None,
             "volny.cz", "post.cz", "atlas.cz", "yahoo.com", "yahoo.co.uk",
             "hotmail.com", "hotmail.cz", "outlook.com", "live.com", "icloud.com",
             "me.com", "tiscali.cz", "quick.cz", "azet.cz",
+            # slovenské freemaily (v české větvi je .sk vyřazené už dřív jako zahraniční)
+            "azet.sk", "zoznam.sk", "centrum.sk", "post.sk", "pobox.sk", "atlas.sk",
         }
         email_domain = email.split("@")[1].lower()
         if email_domain not in _SHARED_DOMAINS:
@@ -369,6 +388,8 @@ def process_restaurants(city="Praha", target=5, used_domains: set | None = None,
                 "volny.cz", "post.cz", "atlas.cz", "yahoo.com", "yahoo.co.uk",
                 "hotmail.com", "hotmail.cz", "outlook.com", "live.com", "icloud.com",
                 "me.com", "tiscali.cz", "quick.cz", "azet.cz",
+                # slovenské freemaily (v české větvi je .sk vyřazené už dřív jako zahraniční)
+                "azet.sk", "zoznam.sk", "centrum.sk", "post.sk", "pobox.sk", "atlas.sk",
             }
             email_domain_check = email.split("@")[1].lower() if "@" in email else ""
             if email_domain_check and email_domain_check not in _FREE_DOMAINS:
@@ -402,7 +423,8 @@ def process_restaurants(city="Praha", target=5, used_domains: set | None = None,
                 # aktivně dohledáme (FB odkaz → DuckDuckGo → katalogy).
                 nalezeny, _stav_webu = discover_website_detail(
                     name, city_real or city,
-                    website if (website and _is_facebook_url(website)) else "", phone)
+                    website if (website and _is_facebook_url(website)) else "", phone,
+                    **({"market": market} if market != "cz" else {}))
                 if _stav_webu == "nejiste":
                     # Web se stejným názvem, ale bez jejich města i telefonu: nevíme,
                     # jestli je jejich. Nepsat ani „váš web je zastaralý", ani „nemáte web".
@@ -450,6 +472,9 @@ def process_restaurants(city="Praha", target=5, used_domains: set | None = None,
             # Kampaň 50/50 (stabilně dle e-mailu): web (demo) vs asistent (pitch AI asistenta, bez dema)
             _cseed = (email or name).lower()
             _campaign = "asistent" if int(hashlib.md5(_cseed.encode("utf-8")).hexdigest(), 16) % 2 == 1 else "web"
+            if market != "cz":
+                # Asistentský mail existuje jen česky → na Slovensku vždy web + demo.
+                _campaign = "web"
             if _campaign == "asistent":
                 print(f"  🤖 Kampaň: asistent (AI e-mailový asistent, bez dema)")
                 _ed = {}
@@ -507,6 +532,7 @@ def process_restaurants(city="Praha", target=5, used_domains: set | None = None,
                     subject=email_data["subject"],
                     body_plain=email_data["body"],
                     body_html=email_data["html_body"],
+                    **({"market": market} if market != "cz" else {}),
                 )
                 print(f"  📨 Gmail draft vytvořen (varianta: {ab_variant})")
             except Exception as e:

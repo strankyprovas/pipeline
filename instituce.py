@@ -44,14 +44,54 @@ _NAZEV_OBSAHUJE = (
     "policie", "hasicsk", "charita", "diakonie", "prispevkova organizace",
 )
 
+# ── Slovensko ────────────────────────────────────────────────────────────────
+# Platí JEN při market="sk" (česká větev se nemění). České seznamy výš se pro
+# slovenský trh uplatní také — velká část slov je stejná (univerzita,
+# ministerstvo, gymnazium, materska skola, mestsky urad, charita…).
+_SK_DOMENY_KONEC = (
+    ".gov.sk", ".edu.sk", "minv.sk", "uniba.sk", "upjs.sk", "ukf.sk", "umb.sk",
+    "truni.sk", "unipo.sk", "tuke.sk", "stuba.sk", "uniza.sk", "ku.sk", "ucm.sk",
+    "tnuni.sk", "euba.sk", "szu.sk", "uvlf.sk", "sav.sk", "unm.sk", "unb.sk",
+    "nou.sk", "nusch.sk", "charita.sk", "upsvr.sk", "vucpo.sk", "vucke.sk",
+)
+_SK_DOMENY_OBSAHUJE = ("nemocnica", "poliklinika", "fnsp", "cpppap", "upsvar",
+                       "diakonia", "vuc.sk")
+# cppba.sk, cpppap-nitra.sk, scpp…, mesto-…, obec…
+_SK_DOMENA_ZACATEK = re.compile(
+    r"^(cpp|cppp|cpppap|scpp|cspp|szs)[a-z0-9-]{2,}\.sk$"
+)
+_SK_NAZEV_SLOVA = re.compile(
+    r"\b(cpp|cppp|cpppap|scpp|cspp|fnsp|nsp|upsvar|upsvr|dss|cdr|vuc|szs)\b"
+)
+_SK_NAZEV_ZACATEK = re.compile(r"^(obec|mesto|mestska cast|fn|ms|ss) ")
+_SK_NAZEV_OBSAHUJE = (
+    "zakladna skola", "stredna skola", "stredna odborna", "spojena skola",
+    "zakladna umelecka", "skola ", "skolsky", "skolske ",
+    "nemocnica", "poliklinika", "fakultna", "liecebna", "psychiatricka liecebna",
+    "obecny urad", "okresny urad", "urad prace", "urad verejneho",
+    "samospravny kraj", "mestsky urad", "magistrat",
+    "centrum pedagogicko", "pedagogicko psychologick", "centrum poradenstva a prevencie",
+    "specialnopedagogick", "specialno pedagogick", "specialne pedagogick",
+    "centrum pre deti a rodiny", "detsky domov", "domov socialnych", "socialnych sluzieb",
+    "zariadenie socialnych", "centrum socialnych", "vyskumny ustav",
+    "policajn", "policia", "hasicsk", "ozbrojen", "vazensk", "justicn",
+    "diakonia", "rozpoctova organizacia", "neziskova organizacia",
+)
+
 
 def _bez_diakritiky(text):
     t = unicodedata.normalize("NFD", str(text or "").lower())
     return "".join(c for c in t if unicodedata.category(c) != "Mn")
 
 
-def je_instituce(nazev="", email="", web=""):
-    """Vrátí důvod (text), proč jde o instituci, nebo prázdný řetězec."""
+def je_instituce(nazev="", email="", web="", market="cz"):
+    """Vrátí důvod (text), proč jde o instituci, nebo prázdný řetězec.
+
+    market="sk" přidá k českým pravidlům slovenská (škola, nemocnica,
+    poliklinika, úrad, obec, mesto, CPP/CPPPaP…). Výchozí "cz" se chová
+    přesně jako dřív.
+    """
+    sk = market == "sk"
     domeny = []
     if "@" in (email or ""):
         domeny.append(email.rsplit("@", 1)[1].lower().strip())
@@ -66,6 +106,14 @@ def je_instituce(nazev="", email="", web=""):
             return f"doména instituce ({d})"
         if _DOMENA_ZACATEK.match(d):
             return f"doména školy nebo úřadu ({d})"
+        if sk:
+            if any(d == k.lstrip(".") or d.endswith(k if k.startswith(".") else "." + k)
+                   for k in _SK_DOMENY_KONEC):
+                return f"doména instituce ({d})"
+            if any(k in d for k in _SK_DOMENY_OBSAHUJE):
+                return f"doména instituce ({d})"
+            if _SK_DOMENA_ZACATEK.match(d):
+                return f"doména školy nebo úřadu ({d})"
     n = _bez_diakritiky(nazev)
     n = re.sub(r"[^a-z0-9 ]+", " ", n)
     n = re.sub(r"\s+", " ", n).strip()
@@ -79,6 +127,16 @@ def je_instituce(nazev="", email="", web=""):
         m = _NAZEV_ZACATEK.match(n)
         if m and not _FIRMA.search(n):
             return f"název instituce (zkratka {m.group(1).upper()})"
+        if sk:
+            for k in _SK_NAZEV_OBSAHUJE:
+                if k in n + " ":
+                    return f"název instituce („{k.strip()}“)"
+            m = _SK_NAZEV_SLOVA.search(n)
+            if m:
+                return f"název instituce (zkratka {m.group(1).upper()})"
+            m = _SK_NAZEV_ZACATEK.match(n)
+            if m and not _FIRMA.search(n):
+                return f"název instituce ({m.group(1)})"
     return ""
 
 
@@ -92,8 +150,17 @@ _ZAHRANICNI_TLD = (
 )
 
 
-def je_zahranicni(email="", web=""):
-    """Vrátí doménu, pokud e-mail (nebo web) leží na zahraniční národní doméně."""
+# Slovenský trh: totéž obráceně — .sk je doma, .cz je cizina (slovenský mail
+# české firmě nedává smysl). Generické domény (.com, .eu, .net…) projdou.
+_ZAHRANICNI_TLD_SK = tuple(t for t in _ZAHRANICNI_TLD if t != ".sk") + (".cz",)
+
+
+def je_zahranicni(email="", web="", market="cz"):
+    """Vrátí doménu, pokud e-mail (nebo web) leží na zahraniční národní doméně.
+
+    market="cz" (výchozí): cizí je mj. .sk. market="sk": cizí je mj. .cz, .sk ne.
+    """
+    tld = _ZAHRANICNI_TLD_SK if market == "sk" else _ZAHRANICNI_TLD
     domeny = []
     if "@" in (email or ""):
         domeny.append(email.rsplit("@", 1)[1].lower().strip())
@@ -101,6 +168,6 @@ def je_zahranicni(email="", web=""):
     if w and "facebook." not in w:
         domeny.append(w)
     for d in domeny:
-        if d.endswith(_ZAHRANICNI_TLD):
+        if d.endswith(tld):
             return d
     return ""

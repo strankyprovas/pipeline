@@ -10,7 +10,7 @@ import hashlib
 import anthropic
 from email_template import generate_email, industry_subpage, SENDER_NAME, SENDER_COMPANY, SENDER_WEBSITE
 from config import PIXEL_BASE_URL
-from industries import get_industry
+from industries import get_industry, market_of
 
 # A/B varianty předmětů – testujeme různé přístupy
 # A = zvědavost, B = hodnota, C = problém
@@ -71,6 +71,12 @@ def generate_ai_email(restaurant: dict, demo_url: str = "", city: str = "Praha")
     Vygeneruje personalizovaný cold email pomocí Claude Haiku.
     Při selhání API vrátí fallback z email_template.generate_email().
     """
+    # Slovensko: AI personalizace je VYPNUTÁ bez ohledu na klíč — prompt je
+    # český a model by mohl vrátit český nebo míchaný text. Jde pevná
+    # slovenská šablona z email_template.generate_email_sk().
+    if market_of(restaurant.get("industry", "")) == "sk":
+        return generate_email(restaurant, demo_url=demo_url, city=city)
+
     if not ANTHROPIC_API_KEY:
         return generate_email(restaurant, demo_url=demo_url, city=city)
 
@@ -297,6 +303,9 @@ ASSISTANT_SUBJECT = "Odpovědi na e-maily připravené za vás"
 def generate_assistant_email(restaurant: dict, city: str = "Praha") -> dict:
     """AB test těla mailu: 'asistent' (původní) vs 'asistent-b' (hook otázkou).
     Výběr deterministicky dle e-mailu (sůl 'ab:'), nezávisle na splitu web/asistent."""
+    if market_of(restaurant.get("industry", "")) == "sk":
+        # Pojistka: asistentský mail existuje jen česky, na Slovensko nesmí.
+        raise ValueError("Kampaň 'asistent' nemá slovenskou verzi – pro slovenský trh ji nevolat.")
     name = restaurant.get("name", "")
     _seed = "ab:" + (restaurant.get("email") or name).lower()
     if int(hashlib.md5(_seed.encode("utf-8")).hexdigest(), 16) % 2 == 1:

@@ -26,6 +26,7 @@ import requests
 
 from check_followups import _records
 from email_template import industry_subpage
+from industries import market_of
 from gmail_draft import create_draft
 from sheets import get_or_create_sheet
 from email_template import SENDER_NAME, SENDER_COMPANY
@@ -113,9 +114,14 @@ def main():
     sheet = get_or_create_sheet()
     records = _records(sheet)
     made = 0
+    sk_vynechano = 0
     for idx, r in enumerate(records, start=2):  # řádek 1 = hlavička
         demo = (r.get("Demo URL") or "").strip().rstrip("/") + "/"
         if demo not in recent:
+            continue
+        if market_of(r.get("Odvětví") or "") == "sk":
+            # Připomínka je jen česky a z české adresy → slovenské kontakty zatím ne.
+            sk_vynechano += 1
             continue
         stav = (r.get("Stav") or "").strip()
         if stav not in ("osloveno", "follow_up_odesl"):
@@ -151,6 +157,8 @@ def main():
             break
         time.sleep(2)
 
+    if sk_vynechano:
+        print(f"🇸🇰 Slovenských kontaktů s návštěvou dema vynecháno: {sk_vynechano}")
     print(f"✅ Hotovo, follow-upů: {made}")
 
 
