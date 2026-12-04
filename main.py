@@ -193,13 +193,27 @@ def process_restaurants(city="Praha", target=5, used_domains: set | None = None,
         # Firmy.cz PRVNÍ – mají přímé emaily, zpracujeme je dřív než OSM
         places = firmy_places + places
     except _BezFirmyCz:
-        print("  ℹ️  Slovenský trh – Firmy.cz se přeskakuje (jen OSM)\n", flush=True)
+        # Slovenská obdoba Firmy.cz: Zlaté stránky (katalog_sk.py), stejný tvar dat.
+        try:
+            from katalog_sk import search_businesses_katalog_sk
+            katalog_limit = min(30, max(target * 5, 20))
+            print(f"  🔍 Zlaté stránky: načítám až {katalog_limit} podniků...", flush=True)
+            katalog_places = search_businesses_katalog_sk(city, industry, max_results=katalog_limit,
+                                                          skip_names=sheet_names)
+            print(f"  Zlaté stránky: {len(katalog_places)} podniků\n", flush=True)
+            # Katalog PRVNÍ – má přímé e-maily, OSM až za ním
+            places = katalog_places + places
+        except Exception as e:
+            import traceback
+            print(f"  ⚠️  Zlaté stránky selhaly: {e} (pokračuji jen s OSM)", flush=True)
+            traceback.print_exc()
     except Exception as e:
         import traceback
         print(f"  ⚠️  Firmy.cz scraping selhal: {e}", flush=True)
         traceback.print_exc()
 
-    print(f"  Celkem {len(places)} podniků k prověření (OSM + Firmy.cz)\n", flush=True)
+    _katalog = "Firmy.cz" if market == "cz" else "Zlaté stránky"
+    print(f"  Celkem {len(places)} podniků k prověření (OSM + {_katalog})\n", flush=True)
 
     results = []
     demos_done = 0
