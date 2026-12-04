@@ -617,10 +617,10 @@ INDUSTRY_TEXTS = {
 # ─────────────────────────────────────────────────────────────────────────────
 from config import SK_SENDER_COMPANY, SK_SENDER_WEBSITE
 
-# Cena na slovenském webu: 350 € ročně se vším (doména, hosting, úpravy),
+# Cena na slovenském webu: 249 € ročně se vším (doména, hosting, úpravy),
 # nic předem. Česká AI varianta mailu cenu uvádí (500 Kč měsíčně se vším),
 # slovenský mail ji uvádí stejně, jen přepočtenou na slovenskou nabídku.
-SK_CENA_VETA = ("Celé to stojí 350 € ročne, v cene je doména, hosting aj všetky "
+SK_CENA_VETA = ("Celé to stojí 249 € ročne, v cene je doména, hosting aj všetky "
                 "úpravy a vopred sa neplatí nič.")
 
 # Jedna věta na konci každého slovenského mailu (odhlášení).

@@ -172,7 +172,7 @@ def t_maily():
                 ok("Kč" not in text, f"{kde}: {co} obsahuje Kč")
             ok(not re.search(r"^\s*[-*]\s", telo, re.M), f"{kde}: tělo vypadá jako seznam")
             ok("Matyáš Vrba\nStránkyPreVás, strankyprevas.sk" in telo, f"{kde}: chybí podpis")
-            ok("350 € ročne" in telo and "doména, hosting aj všetky úpravy" in telo
+            ok("249 € ročne" in telo and "doména, hosting aj všetky úpravy" in telo
                and "vopred sa neplatí nič" in telo, f"{kde}: chybí cena / co je v ceně")
             ok(DEMO in telo and f'href="{DEMO}"' in html, f"{kde}: chybí odkaz na demo")
             ok(firma["name"] in telo and firma["name"] in predmet, f"{kde}: chybí název praxe")
@@ -206,7 +206,7 @@ def t_ai_vypnuta():
         ai_email.ANTHROPIC_API_KEY = "klic-je-nastaveny"
         ai_email.anthropic.Anthropic = _nesmi
         m = ai_email.generate_ai_email(dict(FIRMA), demo_url=DEMO, city="Trnava")
-        ok("Dobrý deň" in m["body"] and "350 €" in m["body"], "AI větev pro SK má vrátit slovenskou šablonu")
+        ok("Dobrý deň" in m["body"] and "249 €" in m["body"], "AI větev pro SK má vrátit slovenskou šablonu")
         try:
             ai_email.generate_assistant_email(dict(FIRMA))
             ok(False, "asistentský (český) mail se pro SK nesmí dát vygenerovat")
