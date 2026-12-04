@@ -37,9 +37,17 @@ def schranky():
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--komu", required=True, help="adresy příjemců oddělené čárkou")
+    ap.add_argument("--jen-sk", action="store_true",
+                    help="poslat JEN ze slovenské schránky (M365_SK_USER / M365_SK_PASSWORD)")
     args = ap.parse_args()
     komu = [a.strip() for a in args.komu.split(",") if "@" in a]
-    ucty = schranky()
+    if args.jen_sk:
+        # Slovenská schránka je mimo českou rotaci, proto má vlastní přepínač.
+        sk_u = (os.environ.get("M365_SK_USER") or "info@strankyprevas.sk").strip()
+        sk_p = os.environ.get("M365_SK_PASSWORD") or ""
+        ucty = [(sk_u, sk_p)] if sk_p else []
+    else:
+        ucty = schranky()
     if not ucty or not komu:
         print("Chybí odesílací schránky (secrets) nebo příjemci.")
         return 1
@@ -57,7 +65,8 @@ def main():
             msg["Subject"] = f"Zkouška doručení ze schránky {user}"
             msg["From"] = formataddr(("Matyáš Vrba", user), charset="utf-8")
             msg["To"] = adresa
-            msg["Reply-To"] = os.environ.get("M365_REPLY_TO", "matyas@strankyprovas.cz")
+            if not args.jen_sk:
+                msg["Reply-To"] = os.environ.get("M365_REPLY_TO", "matyas@strankyprovas.cz")
             msg["Date"] = formatdate(localtime=False)
             msg["Message-ID"] = make_msgid(domain=user.split("@")[-1])
             try:
