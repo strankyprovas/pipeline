@@ -574,6 +574,16 @@ def slugify(name):
     return slug
 
 
+def slugify_sk(name):
+    """Slug pro slovenské názvy: nejdřív odstraní veškerou diakritiku
+    (ľ, ĺ, ŕ, ä, ô, é… — ty české slugify() nezná a udělalo by z nich pomlčky),
+    pak použije stejná pravidla jako slugify(). Česká větev volá dál slugify()."""
+    import unicodedata
+    bez = "".join(c for c in unicodedata.normalize("NFKD", name or "")
+                  if not unicodedata.combining(c))
+    return slugify(bez)
+
+
 # ─── DOHLEDÁNÍ WEBU MIMO OSM (24. 9. 2026) ───────────────────────────────────
 # OSM u spousty podniků web nemá vyplněný → dřív rovnou "bez_webu" a mail
 # "zákazníci vás nenajdou" — podniky S webem to spolehlivě naštvalo (Dvorek,

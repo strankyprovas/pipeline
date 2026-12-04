@@ -268,6 +268,8 @@ def t_scraper():
         scraper.requests.get = puvodni
     ok(volani[0].get("countrycodes") == "sk", "SK bbox neposlal countrycodes=sk")
     ok("countrycodes" not in volani[1] and volani[1]["q"] == "Brno, Czech Republic", "CZ bbox se změnil")
+    ok(scraper.slugify_sk("Poradňa Ľubomíra Kôša – Mäta") == "poradna-lubomira-kosa-mata", "slugify_sk")
+    ok(scraper.slugify("Čaj & Káva Ů") == "caj-kava-u", "český slugify se nesmí změnit")
     ok(scraper.STOCK_PHOTOS_ALIAS.get("psycholog_sk") == "psycholog", "fotky psycholog_sk mají jít z psycholog")
     ok(os.path.isdir(os.path.join(scraper.STOCK_PHOTOS_DIR, "psycholog")), "chybí stock_photos/psycholog")
     # slovenské dohledání webu nesmí sáhnout na Seznam ani české katalogy

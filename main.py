@@ -13,6 +13,7 @@ from scraper import (
     copy_stock_photos,
     check_website,
     slugify,
+    slugify_sk,
     scrape_email_from_website,
     scrape_email_from_facebook,
     find_facebook_via_google,
@@ -285,7 +286,7 @@ def process_restaurants(city="Praha", target=5, used_domains: set | None = None,
             # Facebook nalezen ale bez emailu – ulož do Sheetu pro manuální oslovení
             if fb_page_url:
                 print(f"  📘 Email nenalezen, mám Facebook – ukládám do Sheetu pro ruční kontakt")
-                slug = slugify(name)
+                slug = slugify(name) if market == "cz" else slugify_sk(name)
                 demo_photos_dir = os.path.join(demos_dir, slug, "photos")
                 print(f"  📸 Kopíruji stock fotky...")
                 local_photos = copy_stock_photos(industry, demo_photos_dir, max_photos=5)
@@ -443,7 +444,7 @@ def process_restaurants(city="Praha", target=5, used_domains: set | None = None,
                     print(f"  🚫 Bez webu (free email doména, dohledání bez výsledku)")
                     category = "bez_webu"
 
-        slug = slugify(name)
+        slug = slugify(name) if market == "cz" else slugify_sk(name)
 
         row = {
             "name": name,
