@@ -82,8 +82,11 @@ on:
     # zkontrolují, jestli už běžela noční generace, a když ne, spustí ji.
     # Jsou tu proto, že GitHub plánované běhy zpožďuje jednou o hodinu a jindy
     # o osm, takže na konkrétní čas cronu se nedá spolehnout.
-    - cron: '15 16-23 * * *'
-    - cron: '15 0-2 * * *'
+    # 4. 12. 2026: zhuštěno z 1× na 3× za hodinu a jen 18–03 UTC (dřív se
+    # stejně nic nespustí). 3. 12. GitHub mezi 18:08 a 01:02 nedoručil ani
+    # jeden hodinový slot a generace stihla jen 2 obory ze 6.
+    - cron: '15,35,55 18-23 * * *'
+    - cron: '15,35,55 0-2 * * *'
   workflow_dispatch:
     inputs:
       limit:
