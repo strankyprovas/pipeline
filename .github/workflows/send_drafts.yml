@@ -216,13 +216,23 @@ jobs:
           M365_MAIN_WEIGHT: '6'
           # Odpovědi sbíráme na hlavní adrese (forward do Gmailu → detekce odpovědí).
           M365_REPLY_TO: matyas@strankyprovas.cz
+          # 4. 12. 2026: SLOVENSKO. Drafty s hlavičkou X-SPV-Market: sk jdou
+          # JEN přes tuhle schránku, česká rotace výš se jich netýká (a naopak).
+          # Bez secretu M365_SK_PASSWORD se slovenské drafty neposílají vůbec
+          # — zůstanou ležet v konceptech, nic se nemaže.
+          M365_SK_USER: info@strankyprevas.sk
+          M365_SK_PASSWORD: ${{ secrets.M365_SK_PASSWORD }}
+          # Prázdné = bez Reply-To, odpovědi chodí na info@strankyprevas.sk.
+          M365_SK_REPLY_TO: ''
         run: |
           set -euo pipefail
           # Takt ~1 mail/min (--delay 60, rozptyl ±25 % = 45–75 s).
           # Dávka 50 × max 75 s ≈ 62 min → timeout zvednut na 80 min.
           # --skip-no-mx zahodí adresy, jejichž doména neexistuje — odrazy
           # kazí pověst odesílatele rychleji než cokoliv jiného.
-          FLAGS="--delay 60 --jitter 0.25 --skip-no-mx --limit $LIMIT --daily-cap 90"
+          # --sk-daily-cap: vlastní denní strop slovenských mailů (zahřívání
+          # nové schránky); do českého --daily-cap se nepočítají a naopak.
+          FLAGS="--delay 60 --jitter 0.25 --skip-no-mx --limit $LIMIT --daily-cap 90 --sk-daily-cap 10"
           if [ "$DRY" = "true" ]; then
             FLAGS="$FLAGS --dry-run"
           fi

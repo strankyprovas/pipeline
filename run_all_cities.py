@@ -15,6 +15,7 @@ import random
 import requests
 import time
 from main import process_restaurants
+from industries import market_of
 
 STATE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "state")
 
@@ -43,6 +44,32 @@ def _save_offset(industry: str, offset: int, total: int) -> None:
             f.write(f"{offset % total if total else 0}\n")
     except OSError as e:
         print(f"  ⚠️  Nepodařilo se uložit pozici v seznamu měst: {e}")
+
+
+# Slovensko: pevný seznam měst (největší první), jedno na řádek. Pozice se
+# ukládá do state/<obor>.txt jako u českých oborů — klíč oboru končí na _sk,
+# takže české pozice zůstávají nedotčené.
+CITIES_LIST_SK = os.path.join(os.path.dirname(os.path.abspath(__file__)), "cities_list_sk.txt")
+
+
+def load_cities_sk(path: str = CITIES_LIST_SK) -> list[str]:
+    """Načte slovenská města (řádky nebo čárky, # = komentář), bez duplicit."""
+    mesta = []
+    with open(path, encoding="utf-8") as f:
+        for radek in f:
+            radek = radek.split("#", 1)[0]
+            for m in radek.split(","):
+                m = m.strip()
+                if m and m not in mesta:
+                    mesta.append(m)
+    return mesta
+
+
+def cities_for(industry: str, min_population: int = 1000) -> list[str]:
+    """Seznam měst podle trhu oboru: slovenské obory vlastní seznam, ostatní ČR."""
+    if market_of(industry) == "sk":
+        return load_cities_sk()
+    return fetch_czech_cities(min_population=min_population)
 
 
 CITIES_CACHE_FILE = os.path.join(os.path.dirname(__file__), "czech_cities_cache.json")
@@ -261,12 +288,16 @@ if __name__ == "__main__":
                         help="Minimální počet obyvatel (default: 1000)")
     parser.add_argument("--industry", type=str, default="restaurace",
                         help="Odvětví (default: restaurace)")
+    parser.add_argument("--max-total", type=int, default=0,
+                        help="Strop demo+draft za celý běh napříč městy (0 = bez stropu). "
+                             "Pro malé testovací kampaně (Slovensko), ať běh skončí brzy "
+                             "a nedrží zámek celé okno.")
     args = parser.parse_args()
 
     if args.cities:
         cities = [c.strip() for c in args.cities.split(",") if c.strip()]
     else:
-        cities = fetch_czech_cities(min_population=args.min_pop)
+        cities = cities_for(args.industry, min_population=args.min_pop)
 
     # Odkud pokračovat. Běh vždy skončí na timeoutu, takže bez uložené pozice
     # by se pořád dokola projížděla stejná první města – a u vytěženého oboru
@@ -290,9 +321,12 @@ if __name__ == "__main__":
     total = 0
 
     for i, city in enumerate(cities):
+        target = args.target
+        if args.max_total:
+            target = min(target, args.max_total - total)
         results = process_restaurants(
             city=city,
-            target=args.target,
+            target=target,
             used_domains=used_domains,
             industry=args.industry,
         )
@@ -300,6 +334,9 @@ if __name__ == "__main__":
         # Zapisuj po každém městě – job je vždy ukončen timeoutem, takže
         # na konec smyčky se nikdy nedostaneme.
         _save_offset(args.industry, start + i + 1, total_cities)
+        if args.max_total and total >= args.max_total:
+            print(f"\n🧢 Dosažen strop běhu ({args.max_total} demo+draft), končím.")
+            break
 
     print(f"\n{'='*50}")
     print(f"🎉 Celkem vygenerováno: {total} demo+draft pro {len(cities)} měst")

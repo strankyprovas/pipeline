@@ -704,7 +704,63 @@ INDUSTRIES = {
             "Váš spolehlivý elektrikář v okolí.",
         ],
     },
+
+    # 4. 12. 2026: SLOVENSKO — testovací kampaň (značka StránkyPreVás,
+    # strankyprevas.sk, schránka info@strankyprevas.sk). Klíče končící na
+    # "_sk" patří slovenskému trhu (viz market_of níž): slovenské texty,
+    # hledání na Slovensku, bez Firmy.cz, vlastní odesílací účet i denní strop.
+    "psycholog_sk": {
+        "name_cs": "psychológovia a terapeuti (SK)",
+        "name_genitive_pl": "psychológov a terapeutov",
+        "name_cs_4": "psychologickú prax",
+        "search_query": "psychológ psychoterapeut {city}",
+        "places_type": "doctor",
+        "osm_filter": '["healthcare"~"psychotherapist|psychologist"]',
+        "email_problem_no_web": (
+            "nemáte vlastnú webovú stránku – klienti pritom hľadajú psychológa online "
+            "a dôvera sa začína tým, ako predstavíte seba a svoj prístup"
+        ),
+        "email_problem_bad_web": (
+            "web by mohol lepšie predstaviť váš prístup a špecializáciu a uľahčiť "
+            "objednanie – prvý dojem je kľúčový"
+        ),
+        "email_cta": "Robím weby pre psychológov a terapeutov {city_phrase}.",
+        "taglines": [
+            "Bezpečné miesto pre vaše myšlienky",
+            "Cesta k sebe samému",
+            "Odborná pomoc s ľudským prístupom",
+            "Váš priestor pre rast",
+            "Príďte takí, akí ste",
+            "Miesto, kde vás niekto naozaj počúva",
+        ],
+        "subtitles": [
+            "Profesionálna psychologická podpora v bezpečnom a priateľskom prostredí.",
+            "Individuálna terapia zameraná na vaše potreby a ciele.",
+            "Odborná starostlivosť s empatickým prístupom pre dospelých aj mladých.",
+        ],
+        "about_texts": [
+            "Venujem sa psychológii, pretože ma napĺňa sprevádzať ľudí na ich ceste k sebe samým. Pracujem s dospelými aj dospievajúcimi a zameriavam sa na úzkosti, vzťahové témy a osobný rozvoj. Moja prax je bezpečný priestor, kde sa nemusíte báť byť sami sebou.",
+            "Verím, že každý človek má v sebe silu zvládnuť ťažké obdobia – niekedy potrebuje len sprievodcu. Ponúkam individuálnu terapiu aj párové poradenstvo. Príďte takí, akí ste.",
+            "V mojej praxi kladiem dôraz na individuálny prístup, rešpekt a diskrétnosť. Pracujem s rôznymi terapeutickými metódami a postup vždy prispôsobujem vašim potrebám a cieľom.",
+        ],
+        "about_short": [
+            "Bezpečné miesto pre vaše myšlienky a emócie.",
+            "Odborná psychologická pomoc s empatickým prístupom.",
+            "Terapia prispôsobená vašim individuálnym potrebám.",
+        ],
+    },
 }
+
+
+def market_of(industry) -> str:
+    """Trh, do kterého obor patří: "sk" pro klíče končící na "_sk", jinak "cz".
+
+    Jediné místo, podle kterého se pipeline rozhoduje mezi českou a slovenskou
+    větví (jazyk mailů, hledání měst, filtr domén, odesílací účet, denní strop).
+    Prázdná nebo neznámá hodnota = "cz", takže staré řádky v Sheetu bez oboru
+    zůstávají české.
+    """
+    return "sk" if str(industry or "").strip().lower().endswith("_sk") else "cz"
 
 
 def get_industry(key: str) -> dict:

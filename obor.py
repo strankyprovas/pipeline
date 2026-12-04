@@ -31,6 +31,10 @@ OBORY_SLOVA = {
     "fyzioterapie": ("fyzio", "rehabilit", "reha", "physio", "terapie", "terapeut"),
     "psycholog":    ("psycholog", "psychoterap", "terapie", "terapeut", "poradna", "kouc"),
     "logoped":      ("logoped",),
+    # Slovensko: kmeny psychologa platí i tam (psycholog, psychoterap, terapeut,
+    # poradna = poradňa); navíc jen slovenský tvar „terapia“. Je záměrně
+    # v SLABA, takže u českých oborů nikdy nikoho nevyřadí.
+    "psycholog_sk": ("terapia",),
     "zubni":        ("zubni", "stomatolog", "dent", "zubar"),
     "kvetinarstvi": ("kvetin", "kvety", "floris", "zahradnictvi", "flower", "vazarna"),
     "pekarna":      ("pekar", "pecivo", "cukrar"),
@@ -61,6 +65,7 @@ PRIBUZNE = {
     "fyzioterapie": {"fyzioterapie", "masaze"},
     "psycholog":    {"psycholog"},
     "logoped":      {"logoped"},
+    "psycholog_sk": {"psycholog", "psycholog_sk"},
     "zubni":        {"zubni"},
     "kvetinarstvi": {"kvetinarstvi"},
     "pekarna":      {"pekarna", "kavarna"},
@@ -76,12 +81,12 @@ PRIBUZNE = {
 
 # Obecná slova: jako doklad vlastního oboru stačí, ale cizí obor z nich
 # poznat nejde („Terapie Renée“ může být fyzioterapie stejně jako psychoterapie).
-SLABA = {"terapie", "terapeut", "poradna", "kouc", "relax", "wellness", "reha",
+SLABA = {"terapia", "terapie", "terapeut", "poradna", "kouc", "relax", "wellness", "reha",
          "revize", "kava", "chata", "chalupa", "privat", "pokoje", "dent", "bistro"}
 
 # Obory, kde podniká člověk pod svým jménem. Firma (s.r.o., a.s.) bez jediného
 # oborového slova v názvu ani v adrese webu tam skoro vždy patří jinam.
-OSOBNI_PRAXE = {"logoped", "psycholog", "fyzioterapie", "zubni"}
+OSOBNI_PRAXE = {"logoped", "psycholog", "psycholog_sk", "fyzioterapie", "zubni"}
 _FIRMA = re.compile(r"\b(s r o|sro|spol s r o|a s|corporation|group|holding)\b")
 # U lékařských oborů je titul sám o sobě dostatečný signál.
 _TITUL_LEKAR = re.compile(r"\b(mudr|mddr)\b")

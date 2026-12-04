@@ -11,10 +11,18 @@ STOCK_PHOTOS_DIR = os.path.join(os.path.dirname(__file__), "stock_photos")
 _OSM_HEADERS = {"User-Agent": "StrankyProVas/1.0 outreach-pipeline"}
 
 
-def _get_city_bbox(city: str) -> tuple[float, float, float, float] | None:
-    """Nominatim → bounding box pro město v ČR. Vrátí (south, west, north, east)."""
+def _nominatim_params(city: str, market: str = "cz") -> dict:
+    """Parametry dotazu na Nominatim. Pro market="sk" hledá jen na Slovensku
+    (jinak by „Trnava“ nebo „Košice“ trefily stejnojmenné české obce)."""
+    if market == "sk":
+        return {"q": f"{city}, Slovakia", "countrycodes": "sk", "format": "json", "limit": 1}
+    return {"q": f"{city}, Czech Republic", "format": "json", "limit": 1}
+
+
+def _get_city_bbox(city: str, market: str = "cz") -> tuple[float, float, float, float] | None:
+    """Nominatim → bounding box pro město v ČR (market="sk": na Slovensku). Vrátí (south, west, north, east)."""
     url = "https://nominatim.openstreetmap.org/search"
-    params = {"q": f"{city}, Czech Republic", "format": "json", "limit": 1}
+    params = _nominatim_params(city, market)
     try:
         resp = requests.get(url, params=params, headers=_OSM_HEADERS, timeout=10)
         data = resp.json()
@@ -26,12 +34,12 @@ def _get_city_bbox(city: str) -> tuple[float, float, float, float] | None:
     return None
 
 
-def search_businesses(city="Praha", num_results=10, osm_filter='["amenity"="restaurant"]', **kwargs) -> list[dict]:
+def search_businesses(city="Praha", num_results=10, osm_filter='["amenity"="restaurant"]', market="cz", **kwargs) -> list[dict]:
     """
     Hledá podniky přes Overpass API (OpenStreetMap). Zdarma, bez API klíče.
     osm_filter: OSM tag filter, např. '["amenity"="restaurant"]' nebo '["shop"="hairdresser"]'
     """
-    bbox = _get_city_bbox(city)
+    bbox = _get_city_bbox(city, market)
     if not bbox:
         print(f"  ⚠️  Nepodařilo se najít bbox pro město '{city}'")
         return []
@@ -118,7 +126,7 @@ out body center {limit};
             addr_parts.append(f"{postcode} {city_tag}")
         elif city_tag:
             addr_parts.append(city_tag)
-        addr_parts.append("Česká republika")
+        addr_parts.append("Slovensko" if market == "sk" else "Česká republika")
         address = ", ".join(filter(None, addr_parts))
 
         # Telefon
@@ -178,11 +186,18 @@ def extract_city(data: dict) -> str:
     return ""
 
 
+STOCK_PHOTOS_ALIAS = {
+    "psycholog_sk": "psycholog",
+}
+
+
 def copy_stock_photos(industry: str, save_dir: str, max_photos: int = 5) -> list[str]:
     """
     Zkopíruje generické stock fotky pro odvětví do adresáře dema.
     Stock fotky musí být předem staženy přes setup_stock_photos.py.
     """
+    # Slovenské obory sdílí fotky s českým protějškem (psycholog_sk → psycholog).
+    industry = STOCK_PHOTOS_ALIAS.get(industry, industry)
     ind_dir = os.path.join(STOCK_PHOTOS_DIR, industry)
     # Fallback na restaurace pokud odvětví nemá vlastní fotky
     if not os.path.isdir(ind_dir):
@@ -559,6 +574,16 @@ def slugify(name):
     return slug
 
 
+def slugify_sk(name):
+    """Slug pro slovenské názvy: nejdřív odstraní veškerou diakritiku
+    (ľ, ĺ, ŕ, ä, ô, é… — ty české slugify() nezná a udělalo by z nich pomlčky),
+    pak použije stejná pravidla jako slugify(). Česká větev volá dál slugify()."""
+    import unicodedata
+    bez = "".join(c for c in unicodedata.normalize("NFKD", name or "")
+                  if not unicodedata.combining(c))
+    return slugify(bez)
+
+
 # ─── DOHLEDÁNÍ WEBU MIMO OSM (24. 9. 2026) ───────────────────────────────────
 # OSM u spousty podniků web nemá vyplněný → dřív rovnou "bez_webu" a mail
 # "zákazníci vás nenajdou" — podniky S webem to spolehlivě naštvalo (Dvorek,
@@ -600,6 +625,18 @@ def _jmeno_sedi(html: str, name: str) -> bool:
     if len(tokeny) <= 2:
         return shody == len(tokeny)
     return shody * 3 >= len(tokeny) * 2
+
+
+# Slovenské katalogy, registry a zprostředkovatelské platformy: profil v nich
+# NENÍ vlastní web podniku. Používá se jen při market="sk".
+_KATALOGY_SK = (
+    "zoznam.sk", "azet.sk", "zlatestranky.sk", "finstat.sk", "orsr.sk", "zrsr.sk",
+    "edb.sk", "zivefirmy.sk", "firmy.sk", "indexpodnikatela.sk", "foaf.sk",
+    "zdravoteka.sk", "topdoktor.sk", "navstevalekara.sk", "lekar.sk", "lekari.sk",
+    "e-vuc.sk", "komorapsychologov.sk", "psychoterapia-sps.sk", "ipcko.sk",
+    "mojpsycholog.sk", "ksebe.sk", "hedepy.sk", "opsychologii.sk", "psychologovia.sk",
+    "mapy.cz", "mapy.com", "google.", "bing.com",
+)
 
 
 def _web_z_katalogu(profil_url: str) -> str:
@@ -645,7 +682,8 @@ def discover_website(name: str, city: str = "", fb_url: str = "", phone: str = "
     return url if stav == "overeno" else ""
 
 
-def discover_website_detail(name: str, city: str = "", fb_url: str = "", phone: str = "") -> tuple:
+def discover_website_detail(name: str, city: str = "", fb_url: str = "", phone: str = "",
+                            market: str = "cz") -> tuple:
     """Zkusí dohledat web podniku, který v OSM web vyplněný nemá.
 
     Vrací (url, stav):
@@ -654,6 +692,9 @@ def discover_website_detail(name: str, city: str = "", fb_url: str = "", phone: 
       "nenalezeno" – žádný kandidát názvu neodpovídá
     """
     from urllib.parse import unquote, quote_plus
+
+    if market == "sk":
+        return _discover_website_detail_sk(name, city, fb_url, phone)
 
     kandidati = []
 
@@ -739,6 +780,85 @@ def discover_website_detail(name: str, city: str = "", fb_url: str = "", phone: 
                     if _misto_sedi(resp.text, city, phone):
                         return url, "overeno"
                     # město/telefon bývá až na kontaktní podstránce
+                    dom = re.sub(r"^https?://(www\.)?", "", url).split("/")[0].lower()
+                    for kurl in _find_contact_urls(resp.text, url, dom)[:2]:
+                        try:
+                            kr = requests.get(kurl, timeout=6, allow_redirects=True,
+                                              headers={"User-Agent": "Mozilla/5.0"})
+                            if kr.status_code < 400 and _misto_sedi(kr.text, city, phone):
+                                return url, "overeno"
+                        except Exception:
+                            continue
+                    nejisty = nejisty or url
+                    break
+            except Exception:
+                continue
+    return (nejisty, "nejiste") if nejisty else ("", "nenalezeno")
+
+
+def _discover_website_detail_sk(name: str, city: str = "", fb_url: str = "", phone: str = "") -> tuple:
+    """Slovenská větev dohledání webu (volá se z discover_website_detail).
+
+    Oproti české: žádný Seznam.cz ani české katalogy (pro slovenskou praxi by
+    vracely šum), jen odkaz z FB stránky a DuckDuckGo; slovenské katalogy
+    a platformy (_KATALOGY_SK) se za vlastní web nepovažují. Ověření je stejné:
+    web musí nést název podniku A jeho město nebo telefon, jinak "nejiste"
+    (a main.py takový kontakt přeskočí).
+    """
+    from urllib.parse import unquote, quote_plus
+
+    katalogy = _KATALOGY + _KATALOGY_SK
+    kandidati = []
+
+    if fb_url:
+        try:
+            html = requests.get(fb_url, timeout=8,
+                                headers={"User-Agent": "Mozilla/5.0"}).text
+            for m in re.finditer(r'https?://(?:www\.)?([a-z0-9.-]+\.[a-z]{2,})(/[^\s"\\<>]*)?', html):
+                dom = m.group(1).lower()
+                if any(n in dom for n in _NIKDY_WEB) or any(k in dom for k in katalogy):
+                    continue
+                if dom.endswith((".sk", ".eu", ".com")):
+                    kandidati.append("https://" + dom)
+        except Exception:
+            pass
+
+    try:
+        q = quote_plus(f"{name} {city}".strip())
+        html = requests.get(f"https://html.duckduckgo.com/html/?q={q}", timeout=10,
+                            headers={"User-Agent": "Mozilla/5.0"}).text
+        for m in re.finditer(r'uddg=([^&"]+)', html):
+            u = unquote(m.group(1))
+            dom = re.sub(r"^https?://(www\.)?", "", u).split("/")[0].lower()
+            if any(n in dom for n in _NIKDY_WEB):
+                continue
+            if any(k in dom for k in katalogy):
+                continue
+            kandidati.append(u.split("?")[0])
+            if len(kandidati) >= 8:
+                break
+    except Exception:
+        pass
+
+    videno, fronta = set(), []
+    for k in kandidati:
+        host = re.sub(r"^https?://", "", k).split("/")[0].lower()
+        klic = host[4:] if host.startswith("www.") else host
+        if klic not in videno:
+            videno.add(klic)
+            fronta.append("https://" + host)
+
+    nejisty = ""
+    for kandidat in fronta[:4]:
+        host = kandidat.replace("https://", "")
+        varianta = ("https://" + host[4:]) if host.startswith("www.") else ("https://www." + host)
+        for url in (kandidat, varianta):
+            try:
+                resp = requests.get(url, timeout=8, allow_redirects=True,
+                                    headers={"User-Agent": "Mozilla/5.0"})
+                if resp.status_code < 400 and _jmeno_sedi(resp.text, name):
+                    if _misto_sedi(resp.text, city, phone):
+                        return url, "overeno"
                     dom = re.sub(r"^https?://(www\.)?", "", url).split("/")[0].lower()
                     for kurl in _find_contact_urls(resp.text, url, dom)[:2]:
                         try:

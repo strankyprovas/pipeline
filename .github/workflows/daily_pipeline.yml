@@ -37,6 +37,7 @@ jobs:
         id: pick
         env:
           MANUAL: ${{ github.event.inputs.industry }}
+          SK_ENABLED: ${{ vars.SK_ENABLED }}
         run: |
           set -euo pipefail
           HODINA=$((10#$(date -u +%H)))
@@ -105,6 +106,18 @@ jobs:
               6) MATRIX='["elektrikari","kavarna","penzion","fyzioterapie","psycholog","masaze"]' ;;
               7) MATRIX='["fyzioterapie","elektrikari","pekarna","zubni","kvetinarstvi","logoped"]' ;;
             esac
+            # 4. 12. 2026: SLOVENSKO — malý testovací slot každou noc
+            # (psycholog_sk, strop 15 dem za běh, nejvýš 30 minut — viz
+            # timeout a --max-total níž). Jde jako PRVNÍ: 5. a 6. slot se
+            # často nestihne a zahřívání nové schránky potřebuje pravidelný
+            # přísun. České obory se tím posunou nejvýš o ~30 minut; pořadí
+            # ani složení českých oborů se nemění.
+            # Zapíná se repo proměnnou SK_ENABLED=true (Settings → Secrets and
+            # variables → Actions → Variables). Bez ní se slovenský slot
+            # nepřidá a všechno běží jako dřív.
+            if [ "${SK_ENABLED:-}" = "true" ]; then
+              MATRIX="[\"psycholog_sk\",${MATRIX#\[}"
+            fi
           fi
           echo "matrix=$MATRIX" >> "$GITHUB_OUTPUT"
           echo "Dnešní odvětví: $MATRIX"
@@ -120,7 +133,8 @@ jobs:
     if: needs.plan.outputs.matrix != '[]'
     runs-on: ubuntu-latest
     # 26.11.2026: 75 → 90 min/obor (Matyáš chce víc draftů; okno: start ~16-18 UTC +9h = konec do ~03 UTC, sloty 04:00)
-    timeout-minutes: 90
+    # Slovenské obory (*_sk) jsou malý test: nejvýš 30 minut, ať neubírají okno českým.
+    timeout-minutes: ${{ endsWith(matrix.industry, '_sk') && 30 || 90 }}
     strategy:
       fail-fast: false
       max-parallel: 1
@@ -167,6 +181,9 @@ jobs:
             anthropic beautifulsoup4 dnspython playwright
 
       - name: Nainstaluj Chromium pro Playwright
+        # Slovenské obory Firmy.cz nepoužívají (main.py ho pro *_sk přeskočí),
+        # Chromium tedy nepotřebují — ušetří to pár minut z krátkého slotu.
+        if: ${{ !endsWith(matrix.industry, '_sk') }}
         # firmy_scraper.py jede přes playwright.chromium – bez tohohle kroku
         # padá na "No module named 'playwright'" a Firmy.cz se přeskočí.
         # A protože OSM skoro nemá e-maily, znamená to nula použitelných leadů.
@@ -205,6 +222,7 @@ jobs:
             'vyziva':       ('psycholog',    'demos-vyziva'),
             'kouc':         ('psycholog',    'demos-kouc'),
             'veterinar':    ('veterinar',    'demos-veterinar'),
+            'psycholog_sk': ('psycholog-sk', 'demos-psycholog-sk'),
           }
           industry = '${{ matrix.industry }}'
           repo, demo_dir = DEMO_DIRS[industry]
@@ -221,7 +239,12 @@ jobs:
         # env:
         #   ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
-          python3 run_all_cities.py --industry ${{ matrix.industry }} --target 14
+          if [[ "${{ matrix.industry }}" == *_sk ]]; then
+            # Slovensko: malý objem (nová schránka se zahřívá ~10 maily denně).
+            python3 run_all_cities.py --industry ${{ matrix.industry }} --target 5 --max-total 15
+          else
+            python3 run_all_cities.py --industry ${{ matrix.industry }} --target 14
+          fi
 
       - name: Dopush zbylá dema
         # Dema se pushují dávkově (max 1× za 10 min kvůli limitu buildů GitHub Pages).
@@ -241,6 +264,7 @@ jobs:
             'fyzioterapie':'demos-fyzioterapie','elektrikari':'demos-elektrikari',
             'logoped':'demos-logoped','vyziva':'demos-vyziva',
             'kouc':'demos-kouc','veterinar':'demos-veterinar',
+            'psycholog_sk':'demos-psycholog-sk',
           }
           d = DIRS[industry]
           subprocess.run(['git','-C',d,'add','-A'], check=False)
@@ -294,6 +318,7 @@ jobs:
             'fyzioterapie':'demos-fyzioterapie','elektrikari':'demos-elektrikari',
             'logoped':'demos-logoped','vyziva':'demos-vyziva',
             'kouc':'demos-kouc','veterinar':'demos-veterinar',
+            'psycholog_sk':'demos-psycholog-sk',
           }
           d = DIRS[industry]
           out = subprocess.run(['git','-C',d,'log','origin/master..HEAD','--oneline'],

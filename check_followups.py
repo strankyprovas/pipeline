@@ -28,6 +28,7 @@ from email.utils import formataddr
 
 from config import REPLY_TO, SENDER_EMAIL
 from email_template import industry_subpage
+from industries import market_of
 from gmail_draft import create_draft, get_gmail_service
 from nedorucenky import je_nedorucenka, rozbor_nedorucenky, je_automaticka_odpoved
 from email_template import SENDER_NAME, SENDER_COMPANY, SENDER_WEBSITE
@@ -263,6 +264,20 @@ def sync_bounces(sheet, window_days: int = 10, max_zprav: int = 300) -> int:
     return oznaceno
 
 
+def _bez_slovenskych(records: list, co: str = "připomínky") -> list:
+    """Vyřadí slovenské kontakty (Odvětví končí na _sk).
+
+    Připomínky jsou jen česky a odcházejí z české adresy; slovenský kontakt
+    by dostal český mail z jiné schránky, než která ho oslovila. Dokud
+    nebude slovenská verze, slovenské řádky se přeskakují úplně.
+    """
+    ceske = [r for r in records if market_of(r.get("Odvětví", "")) != "sk"]
+    vynechano = len(records) - len(ceske)
+    if vynechano:
+        print(f"   🇸🇰 Slovenských kontaktů vynecháno z výběru ({co}): {vynechano}")
+    return ceske
+
+
 def get_followup_candidates(sheet, days: int = 5, max_days: int = 30) -> list[dict]:
     """
     Vrátí seznam kontaktů kde:
@@ -282,6 +297,7 @@ def get_followup_candidates(sheet, days: int = 5, max_days: int = 30) -> list[di
         print(f"❌ Chyba čtení Sheetu: {e}")
         raise
 
+    records = _bez_slovenskych(records, "1. připomínka")
     cutoff = datetime.now() - timedelta(days=days)
     oldest = datetime.now() - timedelta(days=max_days)
     candidates = []
@@ -513,7 +529,7 @@ def get_followup2_candidates(sheet, days: int = 9, max_days: int = 45) -> list[d
     - Odpověděl = prázdné
     Horní hranice `max_days` ze stejného důvodu jako u první připomínky.
     """
-    records = _records(sheet)
+    records = _bez_slovenskych(_records(sheet), "poslední zpráva")
     cutoff = datetime.now() - timedelta(days=days)
     oldest = datetime.now() - timedelta(days=max_days)
     out = []

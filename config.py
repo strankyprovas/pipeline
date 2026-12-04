@@ -37,6 +37,15 @@ SENDER_NAME = "Matyáš Vrba"
 # pro odpověď by se v ideálním případě lišit neměly.
 REPLY_TO = "matyas.vrbaa@gmail.com"
 
+# ── Slovensko (testovací kampaň od 12/2026) ──────────────────────────────────
+# Slovenské drafty nesou hlavičku X-SPV-Market: sk a send_drafts.py je posílá
+# VÝHRADNĚ přes tuhle schránku (env M365_SK_USER / M365_SK_PASSWORD), nikdy
+# přes českou rotaci. Česká pošta naopak nikdy nejde přes slovenský účet.
+SK_SENDER_EMAIL = "info@strankyprevas.sk"
+SK_SENDER_COMPANY = "StránkyPreVás"
+SK_SENDER_WEBSITE = "https://strankyprevas.sk"
+MARKET_HEADER = "X-SPV-Market"
+
 PIXEL_BASE_URL = "https://script.google.com/macros/s/AKfycbygnUk6Q7Z3EzWA-rNXFUyzNxgeLWeDEZ41z7QMHqEuFhFOGVVM9xf71tTBAqdKBNSk/exec"
 
 # Podniky pro které již web od StránkyProVás existuje – NESMÍ dostat outreach email
@@ -79,4 +88,5 @@ INDUSTRY_NAME_BLOCK = {
     "psycholog": ("photo", "foto", "autoservis", "pneu", "tattoo"),
     "kvetinarstvi": ("photo", "foto", "autoservis", "pneu", "tattoo"),
     "pekarna": ("photo", "foto", "autoservis", "pneu", "tattoo"),
+    "psycholog_sk": ("photo", "foto", "autoservis", "pneu", "tattoo"),
 }

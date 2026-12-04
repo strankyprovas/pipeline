@@ -23,7 +23,7 @@ SCOPES = [
     "https://www.googleapis.com/auth/gmail.compose",
 ]
 
-from config import REPLY_TO, SENDER_EMAIL, SENDER_NAME  # jediný zdroj pravdy
+from config import MARKET_HEADER, REPLY_TO, SENDER_EMAIL, SENDER_NAME  # jediný zdroj pravdy
 
 
 def get_gmail_service():
@@ -70,21 +70,36 @@ def get_gmail_service():
     return build("gmail", "v1", credentials=creds)
 
 
-def create_draft(to_email, subject, body_plain, body_html):
-    """Vytvoří Gmail draft s HTML i plain text verzí."""
-    service = get_gmail_service()
+def build_draft_message(to_email, subject, body_plain, body_html, market="cz"):
+    """Sestaví MIME zprávu draftu (bez volání Gmailu, ať se dá testovat).
 
+    market="sk": draft dostane hlavičku X-SPV-Market: sk, podle které ho
+    send_drafts.py pošle výhradně přes slovenskou schránku, a NEdostane české
+    Reply-To (odpovědi mají chodit na info@strankyprevas.sk). From zůstává
+    česká ověřená adresa — Gmail by neověřenou stejně přepsal; skutečného
+    odesílatele nastaví až send_drafts.py při odeslání přes M365.
+    """
     msg = MIMEMultipart("alternative")
     msg["To"] = to_email
     # Jméno se musí zakódovat podle RFC 2047, jinak diakritika v hlavičce
     # skončí jako mojibake. formataddr + Header to udělá správně.
     msg["From"] = formataddr((str(Header(SENDER_NAME, "utf-8")), SENDER_EMAIL))
     msg["Subject"] = subject
-    if REPLY_TO:
+    if market == "sk":
+        msg[MARKET_HEADER] = "sk"
+    elif REPLY_TO:
         msg["Reply-To"] = REPLY_TO
 
     msg.attach(MIMEText(body_plain, "plain", "utf-8"))
     msg.attach(MIMEText(body_html, "html", "utf-8"))
+    return msg
+
+
+def create_draft(to_email, subject, body_plain, body_html, market="cz"):
+    """Vytvoří Gmail draft s HTML i plain text verzí."""
+    service = get_gmail_service()
+
+    msg = build_draft_message(to_email, subject, body_plain, body_html, market=market)
 
     raw = base64.urlsafe_b64encode(msg.as_bytes()).decode()
     draft = service.users().drafts().create(

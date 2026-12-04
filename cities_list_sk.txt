@@ -1,0 +1,82 @@
+# Slovenská města pro obory *_sk (run_all_cities.py), největší první.
+# Jedno město na řádek; pozici drží state/<obor>.txt.
+Bratislava
+Košice
+Prešov
+Žilina
+Nitra
+Banská Bystrica
+Trnava
+Trenčín
+Martin
+Poprad
+Prievidza
+Zvolen
+Považská Bystrica
+Nové Zámky
+Michalovce
+Spišská Nová Ves
+Komárno
+Levice
+Humenné
+Bardejov
+Liptovský Mikuláš
+Lučenec
+Piešťany
+Ružomberok
+Topoľčany
+Trebišov
+Čadca
+Dubnica nad Váhom
+Rimavská Sobota
+Partizánske
+Pezinok
+Vranov nad Topľou
+Dunajská Streda
+Šaľa
+Hlohovec
+Brezno
+Senica
+Nové Mesto nad Váhom
+Snina
+Senec
+Rožňava
+Žiar nad Hronom
+Dolný Kubín
+Bánovce nad Bebravou
+Púchov
+Malacky
+Handlová
+Kežmarok
+Stará Ľubovňa
+Sereď
+Kysucké Nové Mesto
+Galanta
+Skalica
+Detva
+Levoča
+Šamorín
+Sabinov
+Revúca
+Veľký Krtíš
+Myjava
+Zlaté Moravce
+Bytča
+Moldava nad Bodvou
+Svidník
+Stupava
+Holíč
+Nová Dubnica
+Fiľakovo
+Štúrovo
+Kolárovo
+Šurany
+Banská Štiavnica
+Tvrdošín
+Stropkov
+Veľké Kapušany
+Modra
+Krompachy
+Vráble
+Námestovo
+Trstená

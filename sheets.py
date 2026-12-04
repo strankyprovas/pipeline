@@ -259,7 +259,7 @@ def add_restaurant(sheet, data):
     return True
 
 
-def mark_email_sent(sheet, email, note="") -> bool:
+def mark_email_sent(sheet, email, note="", odvetvi="") -> bool:
     """Označí podnik jako oslovený a obarví řádek. Vrací, zda se to povedlo.
 
     Návratovou hodnotu volající potřebuje: 11. 8. 2026 Sheets několik hodin
@@ -287,6 +287,10 @@ def mark_email_sent(sheet, email, note="") -> bool:
             radek[HEADERS.index("Datum emailu")] = datetime.now().strftime("%d.%m.%Y %H:%M")
             radek[HEADERS.index("Stav")]         = "osloveno"
             radek[HEADERS.index("Poznámka")]     = note or "doplněno při odeslání (nebyl v tabulce)"
+            if odvetvi:
+                # Slovenské kontakty musí být v tabulce poznat (oddělený denní
+                # strop, žádné české follow-upy) i když je doplňuje až sender.
+                radek[HEADERS.index("Odvětví")]  = odvetvi
             _retry(sheet.append_row, radek)
             print(f"  Kontakt {clean_email} nebyl v tabulce – doplněn.", flush=True)
             return True

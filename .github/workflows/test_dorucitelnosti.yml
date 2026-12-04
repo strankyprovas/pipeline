@@ -9,6 +9,10 @@ on:
       komu:
         description: 'Kam poslat (adresy oddělené čárkou)'
         required: true
+      jen_sk:
+        description: 'Jen slovenská schránka info@strankyprevas.sk'
+        type: boolean
+        default: false
 
 concurrency:
   group: test-dorucitelnosti
@@ -30,4 +34,12 @@ jobs:
           M365_SMTP_PASS: ${{ secrets.M365_SMTP_PASS }}
           M365_ACCOUNTS: ${{ secrets.M365_ACCOUNTS }}
           M365_REPLY_TO: matyas@strankyprovas.cz
-        run: python3 test_dorucitelnosti.py --komu "$KOMU"
+          M365_SK_USER: info@strankyprevas.sk
+          M365_SK_PASSWORD: ${{ secrets.M365_SK_PASSWORD }}
+          JEN_SK: ${{ github.event.inputs.jen_sk }}
+        run: |
+          if [ "$JEN_SK" = "true" ]; then
+            python3 test_dorucitelnosti.py --komu "$KOMU" --jen-sk
+          else
+            python3 test_dorucitelnosti.py --komu "$KOMU"
+          fi
