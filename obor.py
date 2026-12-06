@@ -35,7 +35,7 @@ OBORY_SLOVA = {
     # poradna = poradňa); navíc jen slovenský tvar „terapia“. Je záměrně
     # v SLABA, takže u českých oborů nikdy nikoho nevyřadí.
     "psycholog_sk": ("terapia",),
-    "zubni":        ("zubni", "stomatolog", "dent", "zubar"),
+    "zubni":        ("zubni", "stomatolog", "dent", "zubar", "dentaln", "hygien"),
     "kvetinarstvi": ("kvetin", "kvety", "floris", "zahradnictvi", "flower", "vazarna"),
     "pekarna":      ("pekar", "pecivo", "cukrar"),
     "kavarna":      ("kavarn", "cafe", "caffe", "kava", "coffee", "espresso", "bistro", "cukrar"),
@@ -53,6 +53,9 @@ OBORY_SLOVA = {
                      "stavebni", "stavebniny", "zelezarstvi"),
     "lekari":       ("neurolog", "ortoped", "gynekolog", "kardiolog", "dermatolog",
                      "otolaryngo", "urolog", "interna", "pediatr", "lekarna", "optika"),
+    # 6. 12. 2026: Raw Gym dostal nabídku pro fyzioterapeuty, osobní trenér
+    # pro maséry. Kdo má v názvu i „masáže“ nebo „fyzio“, projde dál.
+    "fitness":      ("gym", "fitness", "posilovn", "crossfit", "osobni trener", "fitko"),
     "kancelar":     ("ucetnictvi", "ucetni", "reality", "realitni", "advokat", "notar",
                      "pojist", "danov"),
     "ostatni":      ("tattoo", "fotograf", "fotoatelier", "photo", "potraviny", "vecerka",
