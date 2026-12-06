@@ -81,6 +81,7 @@ NEVER_CONTACT_EMAILS = [
     "sefcikova@stonline.sk",          # nedoručitelná adresa (4. 12.)
     "mayerovadh@gmail.com",           # dentálna hygiena Mayerová — web nepotrebuje (6. 12.)
     "info@rawgym.cz",                 # Raw Gym J. Hradec — posilovna, nabídka mimo (6. 12.)
+    "jana.sevcikovanp@seznam.cz",     # Masáže Nová Paka — zdvořile odmítla, začíná, má Webnode (5. 12.)
 ]
 
 # Slova v názvu podniku, která se NESHODUJÍ s cíleným oborem → scraper vrátil
