@@ -257,12 +257,16 @@ jobs:
         # Až budou kredity, stačí odkomentovat oba řádky níž.
         # env:
         #   ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        env:
+          # Kampaň eshop-web (nabídka nového e-shopu zastaralým obchodům):
+          # bez proměnné ESHOP_WEB_ENABLED=true jde všem e-shopům jen asistent.
+          ESHOP_WEB_ENABLED: ${{ vars.ESHOP_WEB_ENABLED }}
         run: |
           if [[ "${{ matrix.industry }}" == *_sk ]]; then
             # Slovensko: malý objem (nová schránka se zahřívá ~10 maily denně).
             python3 run_all_cities.py --industry ${{ matrix.industry }} --target 5 --max-total 15
           elif [[ "${{ matrix.industry }}" == "eshop" ]]; then
-            # E-shopy: krátký slot, jen asistentské drafty (bez dem).
+            # E-shopy: krátký slot, jen drafty bez dem (asistent, zastaralým obchodům eshop-web).
             python3 run_all_cities.py --industry eshop --target 5 --max-total 25
           else
             python3 run_all_cities.py --industry ${{ matrix.industry }} --target 14

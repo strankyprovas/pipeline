@@ -383,3 +383,78 @@ def generate_assistant_email(restaurant: dict, city: str = "Praha") -> dict:
     if not varianta:
         raise ValueError(f"Kampaň 'asistent' není určená pro obor '{industry}'.")
     return assistant_email_for_variant(varianta, restaurant.get("name", ""))
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Kampaň „eshop-web“ (6. 12. 2026): nabídka nového e-shopu na Shopify obchodům
+# se zastaralým webem. Bez dema; mail stojí na konkrétním nedostatku, který
+# našlo eshop_stav.py. Pevný text, bez AI.
+# ─────────────────────────────────────────────────────────────────────────────
+ESHOP_WEB_URL = "https://strankyprovas.cz/eshopy/"
+_ESHOP_WEB_URL_TEXT = "strankyprovas.cz/eshopy"
+_ESHOP_WEB_PODPIS = "Hezký den\nMatyáš Vrba\nStránkyProVás"
+_ESHOP_WEB_ODHLASENI = ("StránkyProVás · IČ 23572400 · Pokud si další e-maily nepřejete, "
+                        "odpovězte „odhlásit“ a víc vás kontaktovat nebudu.")
+
+_ESHOP_WEB_PREDMETY = {
+    "mobil": "Váš e-shop na mobilu",
+    "https": "Váš e-shop a varování „Nezabezpečeno“",
+    "system": "Nápad k vašemu e-shopu",
+}
+
+
+def _eshop_web_duvod(klic: str, udaj) -> str:
+    """Jeden nedostatek jako část věty po „všiml jsem si, že …“."""
+    if klic == "mobil":
+        return ("se na telefonu nepřizpůsobí displeji, takže se v něm musí přibližovat "
+                "a posouvat do stran")
+    if klic == "https":
+        return ("neběží na zabezpečeném spojení a prohlížeč u něj zákazníkům ukazuje "
+                "varování „Nezabezpečeno“")
+    if klic == "pomaly":
+        return f"se mi úvodní stránka načítala asi {udaj} vteřin"
+    if klic == "system":
+        return f"běží na systému {udaj}, který se už roky nevyvíjí"
+    if klic == "paticka":
+        return f"má v patičce pořád rok {udaj}"
+    return ""
+
+
+def generate_eshop_web_email(restaurant: dict, duvody: dict) -> dict:
+    """Mail kampaně „eshop-web“. `duvody` je výstup eshop_stav.ohodnot_html()."""
+    from eshop_stav import PORADI, stoji_za_osloveni
+    from kampan import ESHOP_WEB_VARIANTA, _domena
+    if not stoji_za_osloveni(duvody or {}):
+        raise ValueError("Kampaň 'eshop-web' potřebuje konkrétní nedostatek obchodu.")
+    klice = [k for k in PORADI if k in duvody][:2]
+    casti = [_eshop_web_duvod(k, duvody[k]) for k in klice]
+    domena = _domena(restaurant.get("website", "") or "")
+    obchod = f"váš obchod {domena}" if domena else "váš obchod"
+    odstavce = (
+        "Dobrý den,",
+        "jmenuju se Matyáš a s kamarádem Kryštofem stavíme a provozujeme e-shopy. "
+        f"Díval jsem se na {obchod} a všiml jsem si, že " + " a ".join(casti) + ". "
+        "Většina lidí dnes nakupuje z telefonu a obchod, který na něm působí staře "
+        "nebo nedůvěryhodně, zavřou dřív, než si něco vloží do košíku.",
+        "Rádi vám ho převedeme na nový. Přeneseme produkty i kategorie, napojíme "
+        "platbu kartou, Zásilkovnu a další dopravce a české faktury. O obchod se "
+        "pak staráme dál: když potřebujete něco změnit nebo spustit akci, stačí "
+        "napsat. Vychází to od 20 000 Kč ročně včetně správy.",
+        "Naše vlastní obchody prodávají v několika zemích, podívat se na ně můžete "
+        "na strankyprovas.cz/eshopy.",
+        "Kdyby vás to zajímalo, stačí odpovědět a nezávazně vám připravím návrh, "
+        "jak by váš nový obchod mohl vypadat.",
+    )
+    body = "\n\n".join(odstavce) + "\n\n" + _ESHOP_WEB_PODPIS + "\n\n" + _ESHOP_WEB_ODHLASENI
+    odkaz = f'<a href="{ESHOP_WEB_URL}">{_ESHOP_WEB_URL_TEXT}</a>'
+    html_body = (
+        '<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.6;color:#222">'
+        + "".join(f"<p>{o.replace(_ESHOP_WEB_URL_TEXT, odkaz)}</p>" for o in odstavce)
+        + "<p>" + _ESHOP_WEB_PODPIS.replace("\n", "<br>") + "</p>"
+        + '<p style="font-size:12px;color:#9a9a9a;margin-top:18px;border-top:1px solid #eee;'
+          f'padding-top:12px;">{_ESHOP_WEB_ODHLASENI}</p>'
+        + "</div>"
+    )
+    return {"subject": _ESHOP_WEB_PREDMETY.get(klice[0], "Nápad k vašemu e-shopu"),
+            "body": body, "html_body": html_body, "to_name": restaurant.get("name", ""),
+            "ab_variant": ESHOP_WEB_VARIANTA, "framing": ESHOP_WEB_VARIANTA}

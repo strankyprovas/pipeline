@@ -27,6 +27,20 @@ ASISTENT_VARIANTY = {
 # Obory, které mají JEN asistenta: žádné demo, žádný demo repozitář.
 JEN_ASISTENT = frozenset({"eshop"})
 
+# 6. 12. 2026: druhá kampaň pro e-shopy. Obchod se zastaralým webem (viz
+# eshop_stav.py) nedostane asistenta, ale nabídku nového e-shopu na Shopify.
+# Zapíná se proměnnou repozitáře ESHOP_WEB_ENABLED=true; bez ní jde všem
+# e-shopům dál asistent.
+ESHOP_WEB_VARIANTA = "eshop-web"
+
+
+def kampan_eshopu(duvody: dict, moderni: str = "", povoleno: bool = False) -> str:
+    """"eshop-web" pro zastaralý obchod (když je kampaň zapnutá), jinak "asistent"."""
+    from eshop_stav import stoji_za_osloveni
+    if povoleno and not moderni and stoji_za_osloveni(duvody or {}):
+        return ESHOP_WEB_VARIANTA
+    return "asistent"
+
 SPATNE_WEBY = ("bez_webu", "spatny_web")
 
 

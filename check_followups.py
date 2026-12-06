@@ -510,8 +510,42 @@ def make_asistent_followup(contact: dict, final: bool = False) -> tuple[str, str
     return subject, plain, html
 
 
+def make_eshop_web_followup(contact: dict, final: bool = False) -> tuple[str, str, str]:
+    """Připomínky kampaně „eshop-web“ (nabídka nového e-shopu). Pevný text,
+    bez dema: webová připomínka s odkazem na ukázku by tu byla nesmysl."""
+    if final:
+        subject = "Poslední zpráva k vašemu e-shopu"
+        odstavce = [
+            "Dobrý den,",
+            "naposledy se krátce připomínám s nabídkou nového e-shopu. Nechci vás "
+            "zahlcovat, tak už psát nebudu.",
+            "Kdyby se to někdy hodilo, stačí odepsat a nezávazně vám připravím návrh, "
+            "jak by váš obchod mohl vypadat.",
+        ]
+    else:
+        subject = "Připomínám: návrh nového e-shopu"
+        odstavce = [
+            "Dobrý den,",
+            "před pár dny jsem vám psal k vašemu e-shopu. Jen se chci ujistit, že "
+            "zpráva nezapadla.",
+            "Nabídka pořád platí: převedeme vám obchod na nový včetně produktů, plateb "
+            "a dopravců a dál se o něj staráme, od 20 000 Kč ročně. Stačí odpovědět "
+            "a nezávazně vám připravím návrh, jak by mohl vypadat.",
+            "Naše obchody najdete na strankyprovas.cz/eshopy.",
+        ]
+    podpis = "Hezký den\nMatyáš Vrba\nStránkyProVás"
+    plain = "\n\n".join(odstavce) + "\n\n" + podpis
+    odkaz = '<a href="https://strankyprovas.cz/eshopy/">strankyprovas.cz/eshopy</a>'
+    html = ('<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.6;color:#222">'
+            + "".join(f"<p>{o.replace('strankyprovas.cz/eshopy', odkaz)}</p>" for o in odstavce)
+            + "<p>" + podpis.replace("\n", "<br>") + "</p></div>")
+    return subject, plain, html
+
+
 def make_followup_body(contact: dict) -> tuple[str, str, str]:
     """Vrátí (subject, plain_body, html_body) pro follow-up email."""
+    if str(contact.get("framing") or "").strip().lower() == "eshop-web":
+        return make_eshop_web_followup(contact, final=False)
     if str(contact.get("framing") or "").startswith("asistent"):
         return make_asistent_followup(contact, final=False)
     name = contact["name"]
@@ -620,6 +654,8 @@ def get_followup2_candidates(sheet, days: int = 9, max_days: int = 45) -> list[d
 def make_followup2_body(contact: dict) -> tuple[str, str, str]:
     """Poslední zpráva: deadline — ukázku příští týden stáhneme. Bez AI,
     deterministická šablona (deadline musí znít vždy stejně věcně)."""
+    if str(contact.get("framing") or "").strip().lower() == "eshop-web":
+        return make_eshop_web_followup(contact, final=True)
     if str(contact.get("framing") or "").startswith("asistent"):
         return make_asistent_followup(contact, final=True)
     name = contact["name"]

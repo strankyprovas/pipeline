@@ -25,10 +25,11 @@ from industries import get_industry, list_industries, market_of
 from generator import save_demo
 from website_analyzer import assess_website
 import hashlib
-from ai_email import generate_ai_email, generate_assistant_email
+from ai_email import generate_ai_email, generate_assistant_email, generate_eshop_web_email
 from instituce import je_instituce, je_zahranicni, je_cizi_stranka
 from obor import nesedi_obor
-from kampan import vyber_kampan, jen_asistent, velky_hrac, varianta_asistenta
+from kampan import vyber_kampan, jen_asistent, velky_hrac, varianta_asistenta, kampan_eshopu, ESHOP_WEB_VARIANTA
+from eshop_stav import ohodnot_eshop
 from gmail_draft import create_draft
 
 # ─── Dávkový push na GitHub Pages ────────────────────────────────────────────
@@ -418,6 +419,7 @@ def process_restaurants(city="Praha", target=5, used_domains: set | None = None,
         # nemusíme volat check_website znovu (byl reachable před chvílí)
         email_scraped_from_website = bool(website and not _is_facebook_url(website) and email)
 
+        eshop_duvody = {}
         if bez_dema:
             # E-shop web z podstaty má a jeho kvalita se neřeší (demo se
             # nenabízí). Hlídá se jen, že obchod ještě žije: adresa z katalogu
@@ -428,6 +430,17 @@ def process_restaurants(city="Praha", target=5, used_domains: set | None = None,
                 if osm_email and not check_website(website):
                     print(f"  ❌ Web nereaguje – obchod nejspíš skončil, přeskakuji\n")
                     continue
+                # 6. 12. 2026: zastaralý obchod dostane místo asistenta nabídku
+                # nového e-shopu (kampaň eshop-web, zapíná ESHOP_WEB_ENABLED).
+                if os.environ.get("ESHOP_WEB_ENABLED", "").strip().lower() == "true":
+                    _stav = ohodnot_eshop(website)
+                    if _stav.get("chyba"):
+                        print(f"    ℹ️  Stav obchodu se nepodařilo zjistit ({_stav['chyba']})")
+                    elif _stav.get("moderni"):
+                        print(f"    ✅ Moderní platforma ({_stav['moderni']})")
+                    else:
+                        eshop_duvody = _stav.get("duvody") or {}
+                        print(f"    🔎 Nedostatky obchodu: {eshop_duvody or 'žádné'}")
         elif website and not _is_facebook_url(website):
             print(f"  🌐 Web: {website}")
             alive = email_scraped_from_website or check_website(website)
@@ -534,6 +547,26 @@ def process_restaurants(city="Praha", target=5, used_domains: set | None = None,
         #    asistent = ubytování s webem v pořádku, a každý e-shop → jen draft
         #    ""       = web je v pořádku a obor asistenta nemá → přeskočit
         _campaign = vyber_kampan(industry, category, email)
+        if (_campaign == "asistent" and industry == "eshop"
+                and kampan_eshopu(eshop_duvody, povoleno=True) == ESHOP_WEB_VARIANTA):
+            print(f"  🛒 Kampaň: eshop-web (nabídka nového e-shopu, bez dema)")
+            _ed = {}
+            try:
+                _ed = generate_eshop_web_email(row, eshop_duvody)
+                create_draft(to_email=email, subject=_ed["subject"], body_plain=_ed["body"], body_html=_ed["html_body"])
+                print(f"  📨 Gmail draft (eshop-web) vytvořen")
+            except Exception as e:
+                print(f"  ⚠️  Draft (eshop-web) selhal: {e}")
+            from datetime import datetime as _dt, timedelta as _td
+            _fud = (_dt.now() + _td(days=5)).strftime("%Y-%m-%d")
+            if sheet:
+                add_restaurant(sheet, {**row, "demo_url": "", "ab_variant": ESHOP_WEB_VARIANTA, "industry": industry, "follow_up_due": _fud})
+            sheet_emails.add(email.lower()); sheet_names.add(name.lower())
+            demos_done += 1
+            row["draft_done"] = True
+            results.append(row)
+            print(f"  🎯 Hotovo: {demos_done}/{target}\n")
+            continue
         if _campaign == "asistent":
             print(f"  🤖 Kampaň: asistent (e-mailový asistent, bez dema)")
             _ed = {}

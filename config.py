@@ -82,6 +82,46 @@ NEVER_CONTACT_EMAILS = [
     "mayerovadh@gmail.com",           # dentálna hygiena Mayerová — web nepotrebuje (6. 12.)
     "info@rawgym.cz",                 # Raw Gym J. Hradec — posilovna, nabídka mimo (6. 12.)
     "jana.sevcikovanp@seznam.cz",     # Masáže Nová Paka — zdvořile odmítla, začíná, má Webnode (5. 12.)
+    # E-shopy oslovené ručně v září 2026 (dávky 1 a 2, ~/Prace/eshopy-leads) —
+    # kampaň eshop-web jim nemá psát podruhé.
+    "ahoj@padlujte.cz",
+    "ebenel@ebenel.cz",
+    "eshop@selko.cz",
+    "info@cestovnizavazadla.cz",
+    "info@darkduck.cz",
+    "info@decodoma.cz",
+    "info@ekolo.cz",
+    "info@elplasthk.cz",
+    "info@euroliftcz.com",
+    "info@kava-praha.cz",
+    "info@kometa-plzen.cz",
+    "info@ledsolution.cz",
+    "info@lovcuvdik.cz",
+    "info@mbautogroup.cz",
+    "info@nakladatelstviolomouc.cz",
+    "info@online-avon.cz",
+    "info@onlinekola.cz",
+    "info@onlinelyze.cz",
+    "info@ovci-veci.cz",
+    "info@pekloonline.cz",
+    "info@pravaitalskakava.cz",
+    "info@qt.cz",
+    "info@quikset.cz",
+    "info@racing-line.cz",
+    "info@slevici.cz",
+    "info@sport-saller.cz",
+    "info@townout.cz",
+    "info@zit-dlouho.cz",
+    "obchod@epuskohled.cz",
+    "obchod@pilnik.cz",
+    "obchod@ploty-liberec.cz",
+    "obchod@prabos.cz",
+    "olomouc@medicalseeds.cz",
+    "ploty@kanclir.cz",
+    "sekretariat@protimex.cz",
+    "shop@elkoplast.cz",
+    "v.vlach@kaveplast.cz",
+    "zakaznik@vmfashion.cz",
 ]
 
 # Slova v názvu podniku, která se NESHODUJÍ s cíleným oborem → scraper vrátil
