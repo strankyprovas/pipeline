@@ -392,14 +392,15 @@ def generate_assistant_email(restaurant: dict, city: str = "Praha") -> dict:
 # ─────────────────────────────────────────────────────────────────────────────
 ESHOP_WEB_URL = "https://strankyprovas.cz/eshopy/"
 _ESHOP_WEB_URL_TEXT = "strankyprovas.cz/eshopy"
-_ESHOP_WEB_PODPIS = "Hezký den\nMatyáš Vrba\nStránkyProVás"
+_ESHOP_WEB_PODPIS = "S pozdravem\nMatyáš Vrba\nStránkyProVás, tvorba a správa e-shopů"
 _ESHOP_WEB_ODHLASENI = ("StránkyProVás · IČ 23572400 · Pokud si další e-maily nepřejete, "
-                        "odpovězte „odhlásit“ a víc vás kontaktovat nebudu.")
+                        "odpovězte „odhlásit“ a víc vás kontaktovat nebudeme.")
 
+# Předmět podle hlavního nedostatku; {kdo} = doména obchodu nebo „Váš e-shop“.
 _ESHOP_WEB_PREDMETY = {
-    "mobil": "Váš e-shop na mobilu",
-    "https": "Váš e-shop a varování „Nezabezpečeno“",
-    "system": "Nápad k vašemu e-shopu",
+    "mobil": "{kdo}: na mobilu přicházíte o objednávky",
+    "https": "{kdo}: zákazníkům svítí varování „Nezabezpečeno“",
+    "system": "{kdo}: e-shop, který může prodávat víc",
 }
 
 
@@ -412,7 +413,7 @@ def _eshop_web_duvod(klic: str, udaj) -> str:
         return ("neběží na zabezpečeném spojení a prohlížeč u něj zákazníkům ukazuje "
                 "varování „Nezabezpečeno“")
     if klic == "pomaly":
-        return f"se mi úvodní stránka načítala asi {udaj} vteřin"
+        return f"se úvodní stránka načítala asi {udaj} vteřin"
     if klic == "system":
         return f"běží na systému {udaj}, který se už roky nevyvíjí"
     if klic == "paticka":
@@ -432,29 +433,40 @@ def generate_eshop_web_email(restaurant: dict, duvody: dict) -> dict:
     obchod = f"váš obchod {domena}" if domena else "váš obchod"
     odstavce = (
         "Dobrý den,",
-        "jmenuju se Matyáš a s kamarádem Kryštofem stavíme a provozujeme e-shopy. "
-        f"Díval jsem se na {obchod} a všiml jsem si, že " + " a ".join(casti) + ". "
-        "Většina lidí dnes nakupuje z telefonu a obchod, který na něm působí staře "
-        "nebo nedůvěryhodně, zavřou dřív, než si něco vloží do košíku.",
-        "Rádi vám ho převedeme na nový. Přeneseme produkty i kategorie, napojíme "
-        "platbu kartou, Zásilkovnu a další dopravce a české faktury. O obchod se "
-        "pak staráme dál: když potřebujete něco změnit nebo spustit akci, stačí "
-        "napsat. Vychází to od 20 000 Kč ročně včetně správy.",
-        "Naše vlastní obchody prodávají v několika zemích, podívat se na ně můžete "
-        "na strankyprovas.cz/eshopy.",
-        "Kdyby vás to zajímalo, stačí odpovědět a nezávazně vám připravím návrh, "
-        "jak by váš nový obchod mohl vypadat.",
+        "jsme StránkyProVás, česká agentura na e-shopy. Stavíme, spravujeme "
+        "a optimalizujeme internetové obchody pro obchodníky po celé České republice.",
+        f"Při procházení českých e-shopů jsme narazili na {obchod} a všimli jsme si, že "
+        + " a ".join(casti) + ". To vás stojí objednávky: většina lidí dnes nakupuje "
+        "z telefonu a obchod, který na něm působí staře nebo nedůvěryhodně, zavřou "
+        "dřív, než si něco vloží do košíku. Google navíc takové obchody ve "
+        "vyhledávání posouvá níž.",
+        "Postavíme vám nový e-shop, který prodává:\n"
+        "• Najde vás víc lidí. Obchod optimalizujeme tak, aby se zobrazoval na to, co "
+        "zákazníci na Googlu opravdu hledají, a produkty dostaneme i do Google Nákupů, "
+        "na Heureku a Zboží.cz.\n"
+        "• Víc návštěvníků nakoupí. Rychlý obchod, který se na telefonu ovládá jedním "
+        "palcem, s platbou kartou i Apple Pay.\n"
+        "• O nic nepřijdete. Převedeme produkty i kategorie a napojíme Zásilkovnu, PPL, "
+        "Balíkovnu a české faktury.\n"
+        "• O nic se nestaráte. Obchod dál spravujeme a vylepšujeme, úpravy, akce "
+        "i slevové kódy stačí napsat.",
+        "To všechno od 20 000 Kč ročně včetně správy. Obchody, které jsme postavili, "
+        "si můžete prohlédnout na strankyprovas.cz/eshopy.",
+        "Stačí odpovědět na tento e-mail a zdarma a nezávazně vám připravíme návrh, "
+        "jak by váš nový obchod vypadal.",
     )
     body = "\n\n".join(odstavce) + "\n\n" + _ESHOP_WEB_PODPIS + "\n\n" + _ESHOP_WEB_ODHLASENI
     odkaz = f'<a href="{ESHOP_WEB_URL}">{_ESHOP_WEB_URL_TEXT}</a>'
     html_body = (
         '<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.6;color:#222">'
-        + "".join(f"<p>{o.replace(_ESHOP_WEB_URL_TEXT, odkaz)}</p>" for o in odstavce)
+        + "".join("<p>" + o.replace(_ESHOP_WEB_URL_TEXT, odkaz).replace("\n", "<br>") + "</p>"
+                  for o in odstavce)
         + "<p>" + _ESHOP_WEB_PODPIS.replace("\n", "<br>") + "</p>"
         + '<p style="font-size:12px;color:#9a9a9a;margin-top:18px;border-top:1px solid #eee;'
           f'padding-top:12px;">{_ESHOP_WEB_ODHLASENI}</p>'
         + "</div>"
     )
-    return {"subject": _ESHOP_WEB_PREDMETY.get(klice[0], "Nápad k vašemu e-shopu"),
+    predmet = _ESHOP_WEB_PREDMETY.get(klice[0], _ESHOP_WEB_PREDMETY["system"])
+    return {"subject": predmet.format(kdo=domena or "Váš e-shop"),
             "body": body, "html_body": html_body, "to_name": restaurant.get("name", ""),
             "ab_variant": ESHOP_WEB_VARIANTA, "framing": ESHOP_WEB_VARIANTA}

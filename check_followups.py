@@ -517,23 +517,24 @@ def make_eshop_web_followup(contact: dict, final: bool = False) -> tuple[str, st
         subject = "Poslední zpráva k vašemu e-shopu"
         odstavce = [
             "Dobrý den,",
-            "naposledy se krátce připomínám s nabídkou nového e-shopu. Nechci vás "
-            "zahlcovat, tak už psát nebudu.",
-            "Kdyby se to někdy hodilo, stačí odepsat a nezávazně vám připravím návrh, "
-            "jak by váš obchod mohl vypadat.",
+            "naposledy se krátce připomínáme s nabídkou nového e-shopu. Nechceme vás "
+            "zahlcovat, tak už psát nebudeme.",
+            "Kdyby se to někdy hodilo, stačí odepsat a zdarma vám připravíme návrh, "
+            "jak by váš nový obchod vypadal.",
         ]
     else:
         subject = "Připomínám: návrh nového e-shopu"
         odstavce = [
             "Dobrý den,",
-            "před pár dny jsem vám psal k vašemu e-shopu. Jen se chci ujistit, že "
+            "před pár dny jsme vám psali k vašemu e-shopu. Jen se chceme ujistit, že "
             "zpráva nezapadla.",
-            "Nabídka pořád platí: převedeme vám obchod na nový včetně produktů, plateb "
-            "a dopravců a dál se o něj staráme, od 20 000 Kč ročně. Stačí odpovědět "
-            "a nezávazně vám připravím návrh, jak by mohl vypadat.",
+            "Nabídka pořád platí: postavíme vám nový e-shop, který se dobře ovládá na "
+            "telefonu a lidé ho na Googlu najdou, převedeme produkty, napojíme platby "
+            "a dopravce a dál se o něj staráme. Od 20 000 Kč ročně včetně správy. "
+            "Stačí odpovědět a zdarma vám připravíme návrh, jak by vypadal.",
             "Naše obchody najdete na strankyprovas.cz/eshopy.",
         ]
-    podpis = "Hezký den\nMatyáš Vrba\nStránkyProVás"
+    podpis = "S pozdravem\nMatyáš Vrba\nStránkyProVás, tvorba a správa e-shopů"
     plain = "\n\n".join(odstavce) + "\n\n" + podpis
     odkaz = '<a href="https://strankyprovas.cz/eshopy/">strankyprovas.cz/eshopy</a>'
     html = ('<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.6;color:#222">'

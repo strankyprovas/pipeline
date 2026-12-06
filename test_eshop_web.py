@@ -32,14 +32,16 @@ ok(kampan_eshopu({}, povoleno=True) == "asistent", "bez nedostatků → asistent
 ok(kampan_eshopu(h["duvody"], moderni="shoptet", povoleno=True) == "asistent", "moderní → asistent")
 
 m = generate_eshop_web_email({"name": "Pilník", "website": "https://www.pilnik.cz/x"}, h["duvody"])
-ok(m["subject"] == "Váš e-shop na mobilu", "předmět podle hlavního důvodu")
+ok(m["subject"] == "pilnik.cz: na mobilu přicházíte o objednávky", "předmět podle hlavního důvodu")
 ok("váš obchod pilnik.cz" in m["body"] and "rok 2016" in m["body"], "doména a druhý důvod v textu")
+ok("po celé České republice" in m["body"] and "Kryštof" not in m["body"], "agenturní hlas")
+ok("<br>• " in m["html_body"], "odrážky v HTML na řádcích")
 ok("20 000 Kč" in m["body"] and "odhlásit" in m["body"], "cena a odhlášení")
 ok('href="https://strankyprovas.cz/eshopy/"' in m["html_body"], "odkaz jako anchor")
 ok("—" not in m["body"] and "797" not in m["body"], "bez pomlčky a telefonu")
 ok(m["ab_variant"] == "eshop-web", "varianta do Sheetu")
 m2 = generate_eshop_web_email({"name": "X", "website": ""}, {"https": True})
-ok("Nezabezpečeno" in m2["subject"] and "váš obchod a" in m2["body"].replace(" na váš obchod a", " váš obchod a"), "bez domény, https")
+ok(m2["subject"].startswith("Váš e-shop: ") and "Nezabezpečeno" in m2["subject"] and "narazili na váš obchod a " in m2["body"], "bez domény, https")
 try:
     generate_eshop_web_email({"name": "X"}, {"paticka": "2015"}); ok(False, "bez důvodu má spadnout")
 except ValueError:
