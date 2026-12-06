@@ -32,4 +32,17 @@ for n, e, w in MA_VYRADIT:
 for n, e, w in MA_PROJIT:
     d = j(n, e, w)
     if d: chyb += 1; print("✗ NEMĚLO se vyřadit:", n, e, "→", d)
+from instituce import je_cizi_stranka as c
+for w, ma in [
+    ("https://www.kozlovice.cz/obec-kozlovice/info-a-sluzby/zdravotnicka-zarizeni/rehabilitace", True),
+    ("https://www.mesto-kyjov.cz/firmy/masaze-novak", True),
+    ("http://www.lhota.cz/obcan/sluzby/fyzioterapie/", True),
+    ("http://www.lhjfyzio.cz", False),
+    ("https://fyzioklinika.cz/sluzby", False),
+    ("https://www.masazenemcova.cz/cenik/", False),
+    ("https://tomsova-rehabilitace.webnode.cz/", False),
+    ("https://www.medicalcarecentre.cz/rehabilitace/koprivnice", False),
+    ("", False),
+]:
+    if c(w) != ma: chyb += 1; print("✗ cizí stránka špatně:", w)
 print(f"{len(MA_VYRADIT)+len(MA_PROJIT)-chyb} OK, {chyb} chyb"); raise SystemExit(1 if chyb else 0)

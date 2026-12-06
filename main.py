@@ -26,7 +26,7 @@ from generator import save_demo
 from website_analyzer import assess_website
 import hashlib
 from ai_email import generate_ai_email, generate_assistant_email
-from instituce import je_instituce, je_zahranicni
+from instituce import je_instituce, je_zahranicni, je_cizi_stranka
 from obor import nesedi_obor
 from kampan import vyber_kampan, jen_asistent, velky_hrac, varianta_asistenta
 from gmail_draft import create_draft
@@ -274,6 +274,10 @@ def process_restaurants(city="Praha", target=5, used_domains: set | None = None,
 
         # OSM data – vše je už v place dict (žádný druhý API call)
         website       = place.get("website", "")
+        if website and je_cizi_stranka(website):
+            # Zápis na webu obce nebo v katalogu není web podniku.
+            print(f"  ↪️  Adresa je podstránka obce/katalogu, ne vlastní web: {website}")
+            website = ""
         address       = place.get("address", "")
         phone         = place.get("phone", "")
         city_real     = place.get("city_real", city)

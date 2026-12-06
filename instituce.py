@@ -175,3 +175,35 @@ def je_zahranicni(email="", web="", market="cz"):
         if d.endswith(tld):
             return d
     return ""
+
+
+# Web z OSM bývá někdy jen zápis podniku na cizí stránce — typicky web obce
+# („…/obec-kozlovice/info-a-sluzby/zdravotnicka-zarizeni/rehabilitace“) nebo
+# katalog firem. 6. 12. 2026 odešel fyzioterapii mail „díval jsem se na váš web
+# www.kozlovice.cz/obec-kozlovice/“. Taková adresa se nebere jako web podniku
+# a dohledává se dál, jako by v OSM žádný web nebyl.
+_CIZI_CESTA_VZDY = re.compile(
+    r"(^|[/_-])(obec|obce|mesto|mestys|mestsky-urad|obecni-urad|zdravotnicka-zarizeni|"
+    r"zdravotnictvi|podnikatele|firmy-v-obci|firmy-a-sluzby|sluzby-v-obci|"
+    r"adresar-firem|katalog-firem|obcan|pre-obcanov|pro-obcany)([/_-]|$)"
+)
+_CIZI_CESTA_HLUBOKA = re.compile(
+    r"(^|[/_-])(info-a-sluzby|sluzby|firmy|organizace|instituce|spolky|katalog|adresar|"
+    r"lekari|zdravotnicke|ordinace)([/_-]|$)"
+)
+
+
+def je_cizi_stranka(web=""):
+    """True, když adresa vypadá jako podstránka obce nebo katalogu, ne vlastní web."""
+    w = re.sub(r"^https?://(www\.)?", "", _bez_diakritiky(web).strip())
+    if "/" not in w:
+        return False
+    host, cesta = w.split("/", 1)
+    cesta = cesta.split("?")[0].split("#")[0].strip("/")
+    if not cesta:
+        return False
+    if _DOMENA_ZACATEK.match(host) or _CIZI_CESTA_VZDY.search(cesta):
+        return True
+    # Obecná slova (služby, firmy…) rozhodují jen u hlubokých cest: vlastní web
+    # má běžně „/sluzby“, obecní web „/info/sluzby/rehabilitace“.
+    return cesta.count("/") >= 2 and bool(_CIZI_CESTA_HLUBOKA.search(cesta))
