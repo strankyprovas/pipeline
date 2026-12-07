@@ -680,7 +680,8 @@ def sk_subject(name, category) -> str:
 
 
 def generate_email_sk(restaurant, demo_url="", city=""):
-    """Slovenský oslovovací mail (psycholog_sk). Dvě varianty podle kategorie:
+    """Slovenský oslovovací mail (obory *_sk). Oborová slova bere z industries
+    (sk_pre_koho, sk_hladanie, sk_podnik, sk_k_nemu, sk_referencie). Dvě varianty podle kategorie:
     bez_webu / spatny_web. Vrací stejný slovník jako generate_email()."""
     import html as _html
 
@@ -694,10 +695,17 @@ def generate_email_sk(restaurant, demo_url="", city=""):
 
     subject = sk_subject(name, category)
 
-    uvod = ("volám sa Matyáš a robím weby pre psychológov a terapeutov. "
-            f"Pri hľadaní psychológov{' ' + kde if kde else ''} som narazil na vašu prax ({name})")
+    ind = get_industry(restaurant.get("industry", "psycholog_sk"))
+    pre_koho = ind.get("sk_pre_koho", "pre psychológov a terapeutov")
+    hladanie = ind.get("sk_hladanie", "psychológov")
+    podnik = ind.get("sk_podnik", "vašu prax")
+    k_nemu = ind.get("sk_k_nemu", "k nej")
+    referencie = ind.get("sk_referencie", SK_REFERENCIE)
+
+    uvod = (f"volám sa Matyáš a robím weby {pre_koho}. "
+            f"Pri hľadaní {hladanie}{' ' + kde if kde else ''} som narazil na {podnik} ({name})")
     if category == "bez_webu":
-        odstavec1 = (f"{uvod} a vlastný web som k nej nikde nenašiel. "
+        odstavec1 = (f"{uvod} a vlastný web som {k_nemu} nikde nenašiel. "
                      f"Skúsil som vám preto pripraviť ukážku, ako by mohol vyzerať:")
         po_ukazke = ("Texty aj fotky sú zatiaľ len ilustračné, vymenil by som ich za vaše. "
                      "Ak web máte a ja som ho len prehliadol, ospravedlňujem sa a pokojne ma opravte.")
@@ -707,7 +715,7 @@ def generate_email_sk(restaurant, demo_url="", city=""):
                      f"Skúsil som vám preto pripraviť ukážku, ako by mohol vyzerať nový:")
         po_ukazke = "Texty aj fotky sú zatiaľ len ilustračné, použil by som vaše."
 
-    reference = (f"Doteraz som robil weby hlavne v Česku, napríklad {SK_REFERENCIE}, "
+    reference = (f"Doteraz som robil weby hlavne v Česku, napríklad {referencie}, "
                  f"a teraz začínam aj na Slovensku. {SK_CENA_VETA}")
     cta = "Ak by vás to zaujalo, stačí odpísať na tento e-mail a dohodneme sa na ďalšom."
     podpis_plain = f"S pozdravom\n{SK_PODPIS[0]}\n{SK_PODPIS[1]}, {SK_PODPIS[2]}"

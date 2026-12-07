@@ -72,6 +72,10 @@ PRIBUZNE = {
     "psycholog":    {"psycholog"},
     "logoped":      {"logoped"},
     "psycholog_sk": {"psycholog", "psycholog_sk"},
+    # Slovenské tvary (masážny, kvetinárstvo, kvety) mají po odstranění
+    # diakritiky stejné kmeny jako české, vlastní slova nepotřebují.
+    "masaze_sk":       {"masaze", "fyzioterapie"},
+    "kvetinarstvi_sk": {"kvetinarstvi"},
     "zubni":        {"zubni"},
     "kvetinarstvi": {"kvetinarstvi"},
     "pekarna":      {"pekarna", "kavarna"},

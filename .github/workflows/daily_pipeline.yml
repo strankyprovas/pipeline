@@ -119,7 +119,7 @@ jobs:
               MATRIX="[\"eshop\",${MATRIX#\[}"
             fi
             # 4. 12. 2026: SLOVENSKO — malý testovací slot každou noc
-            # (psycholog_sk, strop 15 dem za běh, nejvýš 30 minut — viz
+            # (obory *_sk, strop dem za běh a nejvýš 30 minut na obor — viz
             # timeout a --max-total níž). Jde jako PRVNÍ: 5. a 6. slot se
             # často nestihne a zahřívání nové schránky potřebuje pravidelný
             # přísun. České obory se tím posunou nejvýš o ~30 minut; pořadí
@@ -127,8 +127,20 @@ jobs:
             # Zapíná se repo proměnnou SK_ENABLED=true (Settings → Secrets and
             # variables → Actions → Variables). Bez ní se slovenský slot
             # nepřidá a všechno běží jako dřív.
+            # 7. 12. 2026: VÍC OBORŮ ZÁROVEŇ — každou noc DVA slovenské obory
+            # po nejvýš 7 demech (dohromady 14, dřív 15 v jednom oboru), takže
+            # objem ani zahřívání schránky se nemění (odesílá se dál nejvýš
+            # 10 denně, --sk-daily-cap v send_drafts.yml). Psychologové mají
+            # malý trh (seznam měst skoro projetý) a nabídek dostávají hodně,
+            # proto jdou jen 2× týdně; masáže a květinářství po 6×.
             if [ "${SK_ENABLED:-}" = "true" ]; then
-              MATRIX="[\"psycholog_sk\",${MATRIX#\[}"
+              case "$(date -u +%u)" in
+                3) SK_OBORY='"masaze_sk","psycholog_sk"' ;;
+                6) SK_OBORY='"kvetinarstvi_sk","psycholog_sk"' ;;
+                1|5|7) SK_OBORY='"masaze_sk","kvetinarstvi_sk"' ;;
+                *) SK_OBORY='"kvetinarstvi_sk","masaze_sk"' ;;
+              esac
+              MATRIX="[${SK_OBORY},${MATRIX#\[}"
             fi
           fi
           echo "matrix=$MATRIX" >> "$GITHUB_OUTPUT"
@@ -238,6 +250,8 @@ jobs:
             'kouc':         ('psycholog',    'demos-kouc'),
             'veterinar':    ('veterinar',    'demos-veterinar'),
             'psycholog_sk': ('psycholog-sk', 'demos-psycholog-sk'),
+            'masaze_sk':    ('masaze-sk',    'demos-masaze-sk'),
+            'kvetinarstvi_sk': ('kvetinarstvi-sk', 'demos-kvetinarstvi-sk'),
             'eshop':        None,
           }
           industry = '${{ matrix.industry }}'
@@ -264,7 +278,8 @@ jobs:
         run: |
           if [[ "${{ matrix.industry }}" == *_sk ]]; then
             # Slovensko: malý objem (nová schránka se zahřívá ~10 maily denně).
-            python3 run_all_cities.py --industry ${{ matrix.industry }} --target 5 --max-total 15
+            # Dva obory za noc po nejvýš 7 demech (dohromady 14).
+            python3 run_all_cities.py --industry ${{ matrix.industry }} --target 5 --max-total 7
           elif [[ "${{ matrix.industry }}" == "eshop" ]]; then
             # E-shopy: krátký slot, jen drafty bez dem (asistent, zastaralým obchodům eshop-web).
             python3 run_all_cities.py --industry eshop --target 5 --max-total 25
@@ -291,6 +306,7 @@ jobs:
             'logoped':'demos-logoped','vyziva':'demos-vyziva',
             'kouc':'demos-kouc','veterinar':'demos-veterinar',
             'psycholog_sk':'demos-psycholog-sk',
+            'masaze_sk':'demos-masaze-sk','kvetinarstvi_sk':'demos-kvetinarstvi-sk',
             'eshop': None,
           }
           d = DIRS[industry]
@@ -349,6 +365,7 @@ jobs:
             'logoped':'demos-logoped','vyziva':'demos-vyziva',
             'kouc':'demos-kouc','veterinar':'demos-veterinar',
             'psycholog_sk':'demos-psycholog-sk',
+            'masaze_sk':'demos-masaze-sk','kvetinarstvi_sk':'demos-kvetinarstvi-sk',
             'eshop': None,
           }
           d = DIRS[industry]

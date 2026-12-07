@@ -135,4 +135,6 @@ INDUSTRY_NAME_BLOCK = {
     "kvetinarstvi": ("photo", "foto", "autoservis", "pneu", "tattoo"),
     "pekarna": ("photo", "foto", "autoservis", "pneu", "tattoo"),
     "psycholog_sk": ("photo", "foto", "autoservis", "pneu", "tattoo"),
+    "masaze_sk": ("photo", "foto", "autoservis", "pneu", "tattoo", "autoškola"),
+    "kvetinarstvi_sk": ("photo", "foto", "autoservis", "pneu", "tattoo"),
 }

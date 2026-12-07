@@ -41,6 +41,8 @@ KATALOG_NA_STRANU = 20
 # Hledané výrazy podle oboru (zkouší se postupně, firmy se slučují).
 KATALOG_SK_DOTAZY = {
     "psycholog_sk": ["psychológ", "psychoterapia", "psychologické poradenstvo"],
+    "masaze_sk": ["masáže", "masážny salón"],
+    "kvetinarstvi_sk": ["kvetinárstvo", "kvety"],
 }
 
 # Sociální sítě nejsou web firmy; Facebook se ukládá zvlášť.

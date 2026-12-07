@@ -51,6 +51,9 @@ INDUSTRY_TEMPLATES = {
     "veterinar": "zubni.html",
     # 4. 12. 2026: Slovensko — slovenský překlad šablony psychologa.
     "psycholog_sk": "psycholog_sk.html",
+    # 7. 12. 2026: další slovenské obory (překlad masaze-retro a kvetinarstvi).
+    "masaze_sk": "masaze_sk.html",
+    "kvetinarstvi_sk": "kvetinarstvi_sk.html",
 }
 
 # A/B test šablon pro masáže (14. 9. 2026). Tři varianty; kterou kontakt
@@ -203,7 +206,7 @@ def generate_demo(restaurant_data, template_path=None):
         ("RESTAURANT_TAGLINE",       tagline),
         ("RESTAURANT_SUBTITLE",      subtitle),
         ("RESTAURANT_PHONE",         phone or ("+421 900 000 000" if _sk else "+420 000 000 000")),
-        ("RESTAURANT_EMAIL",         email or ("info@vasaprax.sk" if _sk else "info@restaurace.cz")),
+        ("RESTAURANT_EMAIL",         email or (("info@vasaprax.sk" if industry_key == "psycholog_sk" else "info@vasweb.sk") if _sk else "info@restaurace.cz")),
         ("RESTAURANT_RATING",        str(rating)),
         ("RESTAURANT_REVIEWS",       str(int(reviews))),
         ("PHOTO_1",                  photo1),

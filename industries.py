@@ -766,6 +766,105 @@ INDUSTRIES = {
             "Odborná psychologická pomoc s empatickým prístupom.",
             "Terapia prispôsobená vašim individuálnym potrebám.",
         ],
+        # Slova pro slovenský oslovovací mail (email_template.generate_email_sk).
+        "sk_pre_koho": "pre psychológov a terapeutov",
+        "sk_hladanie": "psychológov",
+        "sk_podnik": "vašu prax",
+        "sk_k_nemu": "k nej",
+        "sk_referencie": "avis-terapie.cz alebo terapiepolacek.cz",
+    },
+
+    # 7. 12. 2026: Slovensko — víc oborů zároveň. Psychologové mají malý trh
+    # (seznam měst skoro projetý) a nabídek dostávají hodně („ste asi 8.“).
+    # Šablony: překlad masaze-retro.html (vítěz českého A/B) a kvetinarstvi.html.
+    "masaze_sk": {
+        "name_cs": "masážne salóny (SK)",
+        "name_genitive_pl": "masážnych salónov",
+        "name_cs_4": "masážny salón",
+        "search_query": "masáže masážny salón {city}",
+        "places_type": "spa",
+        "osm_filter": '["shop"~"massage|wellness"]',
+        "email_problem_no_web": (
+            "nemáte vlastnú webovú stránku – klienti pritom hľadajú masáže online "
+            "a rozhodujú sa podľa prostredia a ponuky ešte pred objednaním"
+        ),
+        "email_problem_bad_web": (
+            "web by mohol lepšie predstaviť vaše masáže a uľahčiť objednanie – "
+            "klienti to dnes očakávajú"
+        ),
+        "email_cta": "Robím weby pre masážne salóny {city_phrase}.",
+        "sk_pre_koho": "pre masážne salóny a masérov",
+        "sk_hladanie": "masáží",
+        "sk_podnik": "váš salón",
+        "sk_k_nemu": "k nemu",
+        "sk_referencie": "lymfanelle.cz alebo petrakovalska.cz",
+        "taglines": [
+            "Váš priestor pre pokoj a regeneráciu",
+            "Kde si telo aj myseľ oddýchnu",
+            "Starostlivosť, ktorá vracia energiu",
+            "Chvíľa len pre vás",
+            "Harmónia tela a duše",
+        ],
+        "subtitles": [
+            "Profesionálne masáže prispôsobené vašim potrebám.",
+            "Zabudnite na každodenný stres – príďte si oddýchnuť a načerpať novú energiu.",
+            "Relaxačné aj športové masáže na jednom mieste.",
+        ],
+        "about_texts": [
+            "Sme masážne štúdio, ktoré má rado svoju prácu. Každú masáž prispôsobujeme potrebám klienta a veríme, že pravidelná masáž je investícia do zdravia a pohody.",
+            "Naše štúdio vzniklo z túžby ponúknuť ľuďom miesto, kde môžu naozaj vypnúť. Pracujeme s overenými technikami a kvalitnými olejmi. Príďte si to vyskúšať.",
+            "Veríme, že každý si zaslúži chvíľu pokoja. Preto sa každému klientovi venujeme individuálne a vytvárame atmosféru, v ktorej sa hneď cítite príjemne a uvoľnene.",
+        ],
+        "about_short": [
+            "Profesionálne masáže v príjemnom prostredí.",
+            "Váš ostrov pokoja a oddychu.",
+            "Masážne štúdio s individuálnym prístupom.",
+        ],
+    },
+    "kvetinarstvi_sk": {
+        "name_cs": "kvetinárstva (SK)",
+        "name_genitive_pl": "kvetinárstiev",
+        "name_cs_4": "kvetinárstvo",
+        "search_query": "kvetinárstvo kvety {city}",
+        "places_type": "florist",
+        "osm_filter": '["shop"="florist"]',
+        "email_problem_no_web": (
+            "nemáte vlastnú webovú stránku – ľudia pritom dnes hľadajú kvety a kytice "
+            "online a rozhodujú sa podľa fotiek vašej práce"
+        ),
+        "email_problem_bad_web": (
+            "web by mohol lepšie ukázať vaše kytice – zákazníci si vyberajú podľa "
+            "fotografií ešte predtým, než k vám prídu"
+        ),
+        "email_cta": "Robím weby pre kvetinárstva {city_phrase}.",
+        "sk_pre_koho": "pre kvetinárstva",
+        "sk_hladanie": "kvetinárstiev",
+        "sk_podnik": "vaše kvetinárstvo",
+        "sk_k_nemu": "k nemu",
+        "sk_referencie": "kvetinynyrany.cz alebo bylinarstvimedunka.cz",
+        "taglines": [
+            "Kytice, ktoré potešia srdce",
+            "Kvety pre každú príležitosť",
+            "Krása, ktorá rozkvitne u vás doma",
+            "Kytice viazané s citom",
+            "Čerstvé kvety každý deň",
+            "Povedzte to kvetmi",
+        ],
+        "subtitles": [
+            "Uviažeme kyticu na mieru pre každú príležitosť – od svadby až po malú radosť.",
+            "Čerstvé rezané kvety a originálne kytice pre vás aj vašich blízkych.",
+            "Každá kytica je originál, vytvorený s citom pre farby a detail.",
+        ],
+        "about_texts": [
+            "Sme kvetinárstvo s láskou k farbám a detailu. Každú kyticu viažeme ručne z čerstvých kvetov a podľa príležitosti aj želania zákazníka. Veríme, že správna kytica povie viac než tisíc slov.",
+            "Naše kvetinárstvo vzniklo z radosti z kvetov. Vyberáme čerstvé rezané kvety, viažeme kytice na svadby, oslavy aj bežné dni a radi poradíme s výberom. Príďte si po kúsok krásy.",
+            "V našom kvetinárstve nájdete čerstvé kvety, svadobné aj smútočné väzby a darčekové kytice na mieru. Každú kyticu tvoríme s citom, aby urobila radosť obdarovanému aj vám.",
+        ],
+        "about_short": [
+            "Čerstvé kvety a originálne kytice na mieru.",
+            "Kytice s citom pre každú príležitosť.",
+            "Ručne viazané kytice z čerstvých kvetov.",
+        ],
     },
 }
 

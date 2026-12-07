@@ -188,6 +188,8 @@ def extract_city(data: dict) -> str:
 
 STOCK_PHOTOS_ALIAS = {
     "psycholog_sk": "psycholog",
+    "masaze_sk": "masaze",
+    "kvetinarstvi_sk": "kvetinarstvi",
 }
 
 

@@ -494,9 +494,9 @@ def t_slovensko():
     except ValueError:
         ok(True, "")
     wf = _zdroj(".github/workflows/daily_pipeline.yml")
-    ok("--industry ${{ matrix.industry }} --target 5 --max-total 15" in wf, "SK: slot beze změny")
+    ok("--industry ${{ matrix.industry }} --target 5 --max-total 7" in wf, "SK: slot po 7 demech (dva obory za noc)")
     ok("endsWith(matrix.industry, '_sk') && 30" in wf, "SK: timeout 30 minut beze změny")
-    ok('MATRIX="[\\"psycholog_sk\\",${MATRIX#\\[}"' in wf, "SK: přidání slotu beze změny")
+    ok('MATRIX="[${SK_OBORY},${MATRIX#\\[}"' in wf, "SK: slovenské obory jdou na začátek matice")
     src = _zdroj("main.py")
     ok('if industry == "eshop":' in src, "filtr velkých hráčů platí jen pro obor eshop")
 

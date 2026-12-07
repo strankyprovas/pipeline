@@ -90,6 +90,8 @@ INDUSTRY_DEMOS_DIR = {
     "veterinar": os.path.join(BASE_DIR, "demos-veterinar"),
     # 4. 12. 2026: Slovensko — vlastní repo strankyprovas/psycholog-sk
     "psycholog_sk": os.path.join(BASE_DIR, "demos-psycholog-sk"),
+    "masaze_sk": os.path.join(BASE_DIR, "demos-masaze-sk"),
+    "kvetinarstvi_sk": os.path.join(BASE_DIR, "demos-kvetinarstvi-sk"),
     # 4. 12. 2026: obor `eshop` tu záměrně NENÍ — má jen kampaň „asistent“,
     # demo se pro něj nikdy nevyrábí a žádný demo repozitář nemá (kampan.py).
 }
@@ -113,6 +115,8 @@ INDUSTRY_PAGES_URL = {
     "kouc":      "https://strankyprovas.github.io/psycholog",
     "veterinar": "https://strankyprovas.github.io/veterinar",
     "psycholog_sk": "https://strankyprovas.github.io/psycholog-sk",
+    "masaze_sk": "https://strankyprovas.github.io/masaze-sk",
+    "kvetinarstvi_sk": "https://strankyprovas.github.io/kvetinarstvi-sk",
 }
 
 DEMOS_DIR = os.path.join(BASE_DIR, "demos")   # default (restaurace)

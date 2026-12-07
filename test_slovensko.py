@@ -66,7 +66,14 @@ def t_trh():
     ok(market_of("neznamy_sk") == "sk", "market_of(neznamy_sk) má být sk")
     ok("psycholog_sk" in INDUSTRIES, "psycholog_sk chybí v INDUSTRIES")
     ceske = [k for k in INDUSTRIES if market_of(k) == "sk"]
-    ok(ceske == ["psycholog_sk"], f"jediný slovenský obor má být psycholog_sk, je {ceske}")
+    ok(ceske == ["psycholog_sk", "masaze_sk", "kvetinarstvi_sk"], f"slovenské obory nesedí: {ceske}")
+    for k in ceske:
+        d = get_industry(k)
+        t = " ".join(str(v) if not isinstance(v, list) else " ".join(v) for v in d.values())
+        ok(not CESKE_ZNAKY.search(t), f"texty oboru {k} obsahují ě/ř/ů")
+        for pole in ("sk_pre_koho", "sk_hladanie", "sk_podnik", "sk_k_nemu", "sk_referencie",
+                     "taglines", "subtitles", "about_texts", "about_short", "osm_filter"):
+            ok(d.get(pole), f"{k} nemá {pole}")
     ind = get_industry("psycholog_sk")
     texty = " ".join(str(v) if not isinstance(v, list) else " ".join(v) for v in ind.values())
     ok(not CESKE_ZNAKY.search(texty), "texty oboru psycholog_sk obsahují ě/ř/ů")
@@ -307,6 +314,22 @@ def t_mesta():
     ok(main.INDUSTRY_PAGES_URL["psycholog_sk"] == "https://strankyprovas.github.io/psycholog-sk", "main: URL dem")
     wf = open(os.path.join(ROOT, ".github", "workflows", "daily_pipeline.yml"), encoding="utf-8").read()
     ok(wf.count("'psycholog_sk'") == 3, "workflow: psycholog_sk má být ve všech třech slovnících")
+    for k, repo in (("masaze_sk", "masaze-sk"), ("kvetinarstvi_sk", "kvetinarstvi-sk")):
+        ok(wf.count(f"'{k}'") == 3, f"workflow: {k} má být ve všech třech slovnících")
+        ok(main.INDUSTRY_DEMOS_DIR[k].endswith(f"demos-{repo}"), f"main: adresář dem {k}")
+        ok(main.INDUSTRY_PAGES_URL[k] == f"https://strankyprovas.github.io/{repo}", f"main: URL dem {k}")
+        ok(rac.cities_for(k) == mesta, f"cities_for({k}) má vrátit slovenský seznam")
+    import json as _json, subprocess as _sp, re as _re
+    # každý den v týdnu: dva různé slovenské obory, všechny známé
+    blok = wf[wf.index('if [ "${SK_ENABLED:-}" = "true" ]; then'):]
+    blok = blok[:blok.index("MATRIX=")]
+    for den in range(1, 8):
+        m = None
+        for vzor, obory in _re.findall(r"^\s*([0-9|*]+)\) SK_OBORY='([^']+)' ;;", blok, _re.M):
+            if vzor == "*" or str(den) in vzor.split("|"):
+                m = _json.loads(f"[{obory}]"); break
+        ok(m and len(m) == 2 and len(set(m)) == 2 and all(o in main.INDUSTRY_DEMOS_DIR and o.endswith("_sk") for o in m),
+           f"SK obory pro den {den}: {m}")
     ok("('psycholog-sk', 'demos-psycholog-sk')" in wf, "workflow: repo psycholog-sk")
     sd = open(os.path.join(ROOT, ".github", "workflows", "send_drafts.yml"), encoding="utf-8").read()
     ok("M365_SK_PASSWORD: ${{ secrets.M365_SK_PASSWORD }}" in sd and "M365_SK_USER: info@strankyprevas.sk" in sd
@@ -726,13 +749,74 @@ def t_followupy():
     ok('market_of(r.get("Odvětví") or "") == "sk"' in src, "visit_followup.py nepřeskakuje slovenské řádky")
 
 
+# ── 7. 12. 2026: další slovenské obory (masáže, květinářství) ───────────────
+def t_dalsi_obory():
+    import generator
+    from email_template import generate_email, SK_ODHLASENIE
+    from obor import nesedi_obor as n
+    import katalog_sk
+    pl = lambda t: set(re.findall(r"RESTAURANT_[A-Z_]+|PHOTO_\d|GOOGLE_MAPS_EMBED|GALLERY_PHOTOS_JS|SPECIAL_IMAGE", t))
+    js = lambda t: re.findall(r"<script>.*?</script>", t, re.S)
+    for obor, cz_sablona, nazev, slovo, repo in (
+        ("masaze_sk", "masaze-retro.html", "Masážny salón Relax Košice", "masážne salóny", "masaze-sk"),
+        ("kvetinarstvi_sk", "kvetinarstvi.html", "Kvetinárstvo Orchidea", "kvetinárstva", "kvetinarstvi-sk"),
+    ):
+        cesta = os.path.join(ROOT, "template", f"{obor}.html")
+        sk = open(cesta, encoding="utf-8").read()
+        cz = open(os.path.join(ROOT, "template", cz_sablona), encoding="utf-8").read()
+        ok(not CESKE_ZNAKY.search(sk), f"{obor}: šablona obsahuje ě/ř/ů: {sorted(set(CESKE_ZNAKY.findall(sk)))}")
+        ok('<html lang="sk">' in sk and 'href="https://strankyprevas.sk">StránkyPreVás</a>' in sk, f"{obor}: lang / patička")
+        for zakazane in ("strankyprovas.cz", "StránkyProVás", " Kč", "+420", "matyas.vrbaa@gmail.com", "RESTAURANT_CITY_LOC"):
+            ok(zakazane not in sk, f"{obor}: šablona obsahuje '{zakazane}'")
+        ok(pl(sk) <= pl(cz), f"{obor}: šablona má značky, které česká nemá: {pl(sk) - pl(cz)}")
+        ok(js(sk) == js(cz), f"{obor}: JavaScript se liší od české šablony")
+        ok(generator.get_template_path(obor, "kdokoli@x.sk") == (cesta, ""), f"{obor}: get_template_path (bez A/B)")
+        firma = {"name": nazev, "email": "info@priklad.sk", "website": "", "category": "bez_webu",
+                 "industry": obor, "slug": "priklad"}
+        html = generator.generate_demo(dict(firma, address="Hlavná 12, 04001 Košice, Slovensko", city="Košice",
+                                            city_real="Košice", local_photos=["/x/photo_1.jpg", "/x/photo_2.jpg"],
+                                            rating=4.8, reviews_count=120))
+        ok("RESTAURANT_" not in html and "PHOTO_" not in html and "GOOGLE_MAPS_EMBED" not in html,
+           f"{obor}: v demu zůstaly nevyplněné značky")
+        ok(nazev in html and "Košice" in html and not CESKE_ZNAKY.search(html), f"{obor}: demo název/město/čeština")
+        bez = generator.generate_demo(dict(firma, phone="", email=""))
+        ok("+421 900 000 000" in bez and "vasaprax" not in bez, f"{obor}: výchozí kontakt v demu")
+        demo = f"https://strankyprovas.github.io/{repo}/priklad/"
+        for kat, f2 in (("bez_webu", firma), ("spatny_web", dict(firma, category="spatny_web", website="https://www.priklad.sk/"))):
+            m = generate_email(f2, demo_url=demo, city="Košice")
+            for text in (m["body"], m["html_body"], m["subject"]):
+                ok(not CESKE_ZNAKY.search(text) and "—" not in text, f"{obor}/{kat}: čeština nebo dlouhá pomlčka v mailu")
+                ok("psychológ" not in text and "terap" not in text and "prax" not in text,
+                   f"{obor}/{kat}: v mailu zůstal text pro psychology")
+            ok(slovo in m["body"] and "v Košiciach" in m["body"] and demo in m["body"], f"{obor}/{kat}: obor, město, odkaz")
+            ok(m["body"].rstrip().split("\n")[-1] == SK_ODHLASENIE and "249 €" in m["body"], f"{obor}/{kat}: cena a odhlášení")
+            ok(m["subject"].startswith(nazev + " – pripravil som vám ukážku"), f"{obor}/{kat}: předmět")
+        ok(n(obor, nazev) == "", f"{obor}: {nazev} má projít")
+        ok(n(obor, "Autoservis Kováč"), f"{obor}: autoservis nemá projít")
+        ok(katalog_sk.KATALOG_SK_DOTAZY.get(obor), f"{obor}: chybí hledané výrazy pro Zlaté stránky")
+    ok(n("masaze_sk", "Fyzio & masáže Nitra") == "" and n("kvetinarstvi_sk", "Kvety Mária") == "", "obor: slovenské tvary")
+    # psychologové se nezměnili
+    m = generate_email(FIRMA, demo_url=DEMO, city="Trnava")
+    ok("robím weby pre psychológov a terapeutov. Pri hľadaní psychológov v Trnave som narazil na vašu prax" in m["body"]
+       and "k nej nikde nenašiel" in m["body"] and "avis-terapie.cz alebo terapiepolacek.cz" in m["body"],
+       "mail pro psychology se nesmí změnit")
+    try:
+        import send_drafts as sd
+    except ImportError:
+        return
+    ok(sd.odvetvi_z_dema("https://strankyprovas.github.io/masaze-sk/x/") == "masaze_sk"
+       and sd.odvetvi_z_dema("https://strankyprovas.github.io/kvetinarstvi-sk/x/") == "kvetinarstvi_sk", "odvětví z adresy dema")
+    ok(sd.urci_trh("", "", "https://strankyprovas.github.io/masaze-sk/x/") == "sk", "trh z adresy dema")
+    ok(sd.urci_trh("", "", "https://strankyprovas.github.io/masaze/x/") == "cz", "české masáže nejsou SK")
+
+
 if __name__ == "__main__":
     for nazev, fn in [
         ("trh", t_trh), ("domény", t_domeny), ("instituce", t_instituce), ("maily", t_maily),
         ("AI vypnutá", t_ai_vypnuta), ("šablona", t_sablona), ("scraper", t_scraper),
         ("města a workflow", t_mesta), ("obor", t_obor), ("draft", t_draft),
         ("odesílání – pomocné", t_send_pomocne), ("odesílání – běh", t_send_beh),
-        ("follow-upy", t_followupy),
+        ("follow-upy", t_followupy), ("další SK obory", t_dalsi_obory),
     ]:
         sekce(nazev, fn)
     print(f"\n{OK} OK, {len(CHYBY)} chyb, {len(PRESKOCENO)} částí přeskočeno")
