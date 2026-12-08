@@ -80,6 +80,15 @@ NEVER_CONTACT_EMAILS = [
     "bratislavapsycholog@gmail.com",  # PhDr. Fábik — web už řeší s někým jiným (5. 12.)
     "sefcikova@stonline.sk",          # nedoručitelná adresa (4. 12.)
     "mayerovadh@gmail.com",           # dentálna hygiena Mayerová — web nepotrebuje (6. 12.)
+    "psychologziar@gmail.com",        # Ďurčo, Žiar nad Hronom — výslovně nechce další nabídky (8. 12.)
+    "pavel@farmen.cz",                # Formáček, Penzion Zahrada — stížnost na spam (8. 12.)
+    "info@penzionzahrada.eu",         # Penzion Zahrada — stejný člověk (8. 12.)
+    "psychologsered@gmail.com",       # Šuťáková, Sereď — má nový web, odpovězeno ručně (8. 12.)
+    "kontakt@partybagety.cz",         # Party Bagety Brno — mají rozdělaný nový web (8. 12.)
+    "kontakt@party-bagety.cz",        # Party Bagety — adresa, na kterou šel původní mail
+    "tanahavlik@gmail.com",           # Havlíková — v důchodu, praxi neprovozuje (8. 12.)
+    "rosinova.pkc@gmail.com",         # Rosinová — má skoro hotový nový web (7. 12.)
+    "r.liptak@gmail.com",             # Lipták — jsme „asi osmí“, nechce (7. 12.)
     "info@rawgym.cz",                 # Raw Gym J. Hradec — posilovna, nabídka mimo (6. 12.)
     "jana.sevcikovanp@seznam.cz",     # Masáže Nová Paka — zdvořile odmítla, začíná, má Webnode (5. 12.)
     # E-shopy oslovené ručně v září 2026 (dávky 1 a 2, ~/Prace/eshopy-leads) —

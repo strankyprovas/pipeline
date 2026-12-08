@@ -284,7 +284,14 @@ jobs:
             # E-shopy: krátký slot, jen drafty bez dem (asistent, zastaralým obchodům eshop-web).
             python3 run_all_cities.py --industry eshop --target 5 --max-total 25
           else
-            python3 run_all_cities.py --industry ${{ matrix.industry }} --target 14
+            # 8. 12. 2026: STROP 10 draftů na český obor a noc. Vznikalo ~240
+            # konceptů za noc, odesílá se 110 denně, fronta rostla a starší
+            # koncepty se nedostávaly na řadu (odesílá se od nejnovějších).
+            # 6 oborů × 10 + e-shopy 25 + Slovensko 14 ≈ 100 za noc, takže se
+            # fronta postupně vyprázdní. Až bude prázdná (nebo se zvedne strop
+            # odesílání), zvednout přes repo proměnnou CZ_MAX_TOTAL
+            # (Settings → Variables); hodnota 0 = bez stropu jako dřív.
+            python3 run_all_cities.py --industry ${{ matrix.industry }} --target 14 --max-total ${{ vars.CZ_MAX_TOTAL || 10 }}
           fi
 
       - name: Dopush zbylá dema
