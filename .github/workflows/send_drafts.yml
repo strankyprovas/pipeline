@@ -199,7 +199,8 @@ jobs:
 
       - name: Odešli drafty
         env:
-          LIMIT: ${{ github.event.inputs.limit || '50' }}
+          # 8. 12. 2026: 50 → 60, aby dva denní běhy pokryly strop 110.
+          LIMIT: ${{ github.event.inputs.limit || '60' }}
           DRY: ${{ github.event.inputs.dry_run || 'false' }}
           # M365 SMTP (doručitelnost): prázdné = jede Gmail jako dřív.
           # Aktivace: nastavit secrets M365_SMTP_USER (matyas@strankyprovas.cz)
@@ -213,7 +214,11 @@ jobs:
           # 30. 11. 2026: při stropu 90 dávala výchozí váha 4 novým schránkám
           # ~13 mailů denně; váha 6 je drží kolem 10 (hlavní ~60). Zvednout
           # zpět na 4, až budou nové schránky zahřáté (cca od 14. 12.).
-          M365_MAIN_WEIGHT: '6'
+          # 8. 12. 2026: fronta ~400 konceptů. Váha 6 → 3 a strop 90 → 110:
+          # hlavní schránka ~55/den (dřív ~60), každá nová ~18/den (dřív ~10,
+          # zahřívají se od 26. 11.). Další krok nejdřív 15. 12.: strop 130,
+          # váha 2 (hlavní ~52, nové ~26) — jen když nepřibudou nedoručenky.
+          M365_MAIN_WEIGHT: '3'
           # Odpovědi sbíráme na hlavní adrese (forward do Gmailu → detekce odpovědí).
           M365_REPLY_TO: matyas@strankyprovas.cz
           # 4. 12. 2026: SLOVENSKO. Drafty s hlavičkou X-SPV-Market: sk jdou
@@ -232,7 +237,7 @@ jobs:
           # kazí pověst odesílatele rychleji než cokoliv jiného.
           # --sk-daily-cap: vlastní denní strop slovenských mailů (zahřívání
           # nové schránky); do českého --daily-cap se nepočítají a naopak.
-          FLAGS="--delay 60 --jitter 0.25 --skip-no-mx --limit $LIMIT --daily-cap 90 --sk-daily-cap 10"
+          FLAGS="--delay 60 --jitter 0.25 --skip-no-mx --limit $LIMIT --daily-cap 110 --sk-daily-cap 10"
           if [ "$DRY" = "true" ]; then
             FLAGS="$FLAGS --dry-run"
           fi
