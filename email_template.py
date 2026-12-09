@@ -92,6 +92,27 @@ SUBPAGE_BY_INDUSTRY = {
 SUBPAGE_DEFAULT = ("https://strankyprovas.cz/sluzby/", "řemesla a služby")
 
 
+# Stránka s referencemi (strankyprovas.cz/reference/, od 9. 12. 2026) umí
+# z adresy otevřít rovnou jeden obor: /reference/#terapie ukáže jen terapeuty
+# a masáže. Každý obor tak dostane odkaz na hotové weby sobě nejbližší.
+# Obor bez vlastní skupiny (zubní, veterinář…) dostane celý přehled.
+REFERENCE_URL = "https://strankyprovas.cz/reference/"
+REFERENCE_GROUP_BY_INDUSTRY = {
+    "restaurace": "restaurace", "kavarna": "restaurace", "pekarna": "restaurace",
+    "masaze": "terapie", "fyzioterapie": "terapie", "psycholog": "terapie",
+    "logoped": "terapie", "vyziva": "terapie", "kouc": "terapie",
+    "penzion": "ubytovani",
+    "elektrikari": "sluzby", "kvetinarstvi": "sluzby", "autoservis": "sluzby",
+    "kadernictvi": "sluzby", "kosmetika": "sluzby",
+}
+
+
+def industry_reference_url(industry_key):
+    """Adresa referencí vyfiltrovaná na obor nejbližší příjemci."""
+    skupina = REFERENCE_GROUP_BY_INDUSTRY.get(industry_key)
+    return f"{REFERENCE_URL}#{skupina}" if skupina else REFERENCE_URL
+
+
 def industry_subpage(industry_key):
     """Vrátí (url, popisek) oborové podstránky pro daný obor."""
     return SUBPAGE_BY_INDUSTRY.get(industry_key, SUBPAGE_DEFAULT)
@@ -841,15 +862,19 @@ def generate_email(restaurant, demo_url="", city="Praha"):
     # Demo odkaz
     ref_sentence = REFERENCE_SENTENCE_BY_INDUSTRY.get(
         industry_key, f"Naše poslední projekty jsou například {portfolio}.")
+    ref_url = industry_reference_url(industry_key)
+    ref_more = f"Další hotové weby z podobného oboru si můžete proklikat na {ref_url}"
+    ref_more_html = (f'Další hotové weby z podobného oboru si můžete proklikat '
+                     f'<a href="{ref_url}">v našich referencích</a>.')
     if demo_url:
         demo_section = (
-            f"{ref_sentence}\n\n"
+            f"{ref_sentence} {ref_more}\n\n"
             f"Pro ukázku {demo_verb}, jak by nový web {name} mohl vypadat:\n"
             f"→ {demo_url}\n"
             f"Texty z ukázky jsou samozřejmě vaše, fotky vyměníme za vaše vlastní."
         )
     else:
-        demo_section = ref_sentence
+        demo_section = f"{ref_sentence} {ref_more}"
 
     # CTA. Cenu do studeného mailu schválně nepíšeme (rozhodnuto 5. 8. 2026) –
     # řeší se až v odpovědi, kdy je o čem mluvit. HTML verze cta_section přebírá.
@@ -889,7 +914,7 @@ def generate_email(restaurant, demo_url="", city="Praha"):
 
     if demo_url:
         demo_html = (
-            f"{ref_sentence}<br><br>"
+            f"{ref_sentence} {ref_more_html}<br><br>"
             f"Pro ukázku {demo_verb}, jak by nový web {name} mohl vypadat:<br>"
             # Přímý odkaz na demo – žádný redirect. Klient v dřívějším obalu přes
             # Apps Script (`_click_tracking_url`) viděl dlouhou script.google.com
@@ -899,7 +924,7 @@ def generate_email(restaurant, demo_url="", city="Praha"):
             f"Texty z ukázky jsou samozřejmě vaše, fotky vyměníme za vaše vlastní."
         )
     else:
-        demo_html = ref_sentence
+        demo_html = f"{ref_sentence} {ref_more_html}"
 
     pixel = _tracking_pixel_html(slug)
     html_body = f"""<div style="font-family: Arial, sans-serif; font-size: 15px; line-height: 1.7; color: #222; max-width: 680px;">
