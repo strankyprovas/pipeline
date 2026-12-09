@@ -274,8 +274,9 @@ def t_zapojeni():
     ok("--industry eshop --target 5 --max-total 25" in wf, "workflow: --target 5 --max-total 25")
     ok("matrix.industry == 'eshop' && 45" in wf, "workflow: timeout 45 minut")
     ok(wf.count("'eshop': None") + wf.count("'eshop':        None") == 3, "workflow: tři tabulky dem znají eshop bez repa")
-    for den in ('1) MATRIX=\'["elektrikari","fyzioterapie","penzion","zubni","kavarna","masaze"]\'',
-                '7) MATRIX=\'["fyzioterapie","elektrikari","pekarna","zubni","kvetinarstvi","logoped"]\''):
+    # Rozpis platný od 9. 12. 2026 (přeskládáno podle odezvy oborů).
+    for den in ('1) MATRIX=\'["psycholog","masaze","kvetinarstvi","pekarna","fyzioterapie","kavarna"]\'',
+                '7) MATRIX=\'["psycholog","masaze","kvetinarstvi","pekarna","fyzioterapie","zubni"]\''):
         ok(den in wf, "workflow: česká rotace beze změny")
 
     # skládání matice jako v shellu
