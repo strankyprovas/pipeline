@@ -99,13 +99,27 @@ jobs:
               # (masaze, psycholog, kvetinarstvi, logoped) až na konec.
               # zubni/kavarna/pekarna jsou teprve na pozici 230–470 (větší
               # města), výnos zatím nezměřen → vyhodnotit kolem 10. 12.
-              1) MATRIX='["elektrikari","fyzioterapie","penzion","zubni","kavarna","masaze"]' ;;
-              2) MATRIX='["elektrikari","penzion","pekarna","kavarna","psycholog","kvetinarstvi"]' ;;
-              3) MATRIX='["fyzioterapie","elektrikari","zubni","pekarna","logoped","masaze"]' ;;
-              4) MATRIX='["elektrikari","penzion","kavarna","fyzioterapie","psycholog","kvetinarstvi"]' ;;
-              5) MATRIX='["fyzioterapie","elektrikari","zubni","pekarna","logoped","penzion"]' ;;
-              6) MATRIX='["elektrikari","kavarna","penzion","fyzioterapie","psycholog","masaze"]' ;;
-              7) MATRIX='["fyzioterapie","elektrikari","pekarna","zubni","kvetinarstvi","logoped"]' ;;
+              # 9. 12. 2026: PŘESKLÁDÁNO PODLE ODEZVY (report 9. 12., 26 568 mailů).
+              # Od 8. 12. platí strop draftů na obor a noc, takže o složení
+              # odeslaných mailů už nerozhoduje výnos slotu, ale to, které
+              # obory se vůbec pustí. Odesílá se 110 denně a každý mail má jít
+              # tam, kde lidé odpovídají:
+              #   psycholog 2,6 % ▲ | masaze 2,1 % ▲ | kvetinarstvi 1,9 % ▲
+              #   pekarna 2,0 % | fyzioterapie 1,7 % | kavarna 1,5 %
+              #   penzion 1,2 % | elektrikari 1,1 % | zubni 1,1 % | logoped 0,9 %
+              # Tři průkazně nejlepší obory (▲) jedou KAŽDOU noc a jako první,
+              # i když jsou v malých obcích a slot jim dá jen ~10 draftů.
+              # Za nimi každou noc pekarna a fyzioterapie, šestý slot se střídá
+              # (kavarna 3×, elektrikari 2×, penzion 1×, zubni 1×). Logoped
+              # vyřazen. Stropy na obor viz krok „Spusť pipeline“.
+              # Vyhodnotit kolem 23. 12.: odezva prosince proti listopadu (1,7 %).
+              1) MATRIX='["psycholog","masaze","kvetinarstvi","pekarna","fyzioterapie","kavarna"]' ;;
+              2) MATRIX='["psycholog","masaze","kvetinarstvi","pekarna","fyzioterapie","elektrikari"]' ;;
+              3) MATRIX='["psycholog","masaze","kvetinarstvi","pekarna","fyzioterapie","kavarna"]' ;;
+              4) MATRIX='["psycholog","masaze","kvetinarstvi","pekarna","fyzioterapie","penzion"]' ;;
+              5) MATRIX='["psycholog","masaze","kvetinarstvi","pekarna","fyzioterapie","kavarna"]' ;;
+              6) MATRIX='["psycholog","masaze","kvetinarstvi","pekarna","fyzioterapie","elektrikari"]' ;;
+              7) MATRIX='["psycholog","masaze","kvetinarstvi","pekarna","fyzioterapie","zubni"]' ;;
             esac
             # 4. 12. 2026: E-SHOPY — krátký slot každou noc pro kampaň „asistent“
             # (obor eshop: jen draft, žádné demo ani demo repo; strop 25 draftů
@@ -291,7 +305,17 @@ jobs:
             # fronta postupně vyprázdní. Až bude prázdná (nebo se zvedne strop
             # odesílání), zvednout přes repo proměnnou CZ_MAX_TOTAL
             # (Settings → Variables); hodnota 0 = bez stropu jako dřív.
-            python3 run_all_cities.py --industry ${{ matrix.industry }} --target 14 --max-total ${{ vars.CZ_MAX_TOTAL || 10 }}
+            # 9. 12. 2026: strop podle odezvy oboru. Pět nejlépe odpovídajících
+            # oborů smí 15 draftů za noc, ostatní 10: 5 × 15 + 10 = 85, tedy
+            # přesně tolik, kolik se denně odešle (110 minus 25 e-shopů).
+            # Proměnná CZ_MAX_TOTAL dál přebíjí všechno (0 = bez stropu).
+            case "${{ matrix.industry }}" in
+              psycholog|masaze|kvetinarstvi|pekarna|fyzioterapie) STROP=15 ;;
+              *) STROP=10 ;;
+            esac
+            STROP="${{ vars.CZ_MAX_TOTAL || '' }}${{ vars.CZ_MAX_TOTAL && ' ' || '' }}$STROP"
+            STROP="${STROP%% *}"
+            python3 run_all_cities.py --industry ${{ matrix.industry }} --target 14 --max-total "$STROP"
           fi
 
       - name: Dopush zbylá dema
