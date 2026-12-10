@@ -88,6 +88,8 @@ NEVER_CONTACT_EMAILS = [
     "kontakt@party-bagety.cz",        # Party Bagety — adresa, na kterou šel původní mail
     "tanahavlik@gmail.com",           # Havlíková — v důchodu, praxi neprovozuje (8. 12.)
     "rosinova.pkc@gmail.com",         # Rosinová — má skoro hotový nový web (7. 12.)
+    "brtkosr@stonline.sk",            # nedoručitelná adresa (10. 12.)
+    "jindra@erad.cz",                 # Penzion ERAD — web jí dělá syn, pomoc nechce (10. 12.)
     "r.liptak@gmail.com",             # Lipták — jsme „asi osmí“, nechce (7. 12.)
     "info@rawgym.cz",                 # Raw Gym J. Hradec — posilovna, nabídka mimo (6. 12.)
     "jana.sevcikovanp@seznam.cz",     # Masáže Nová Paka — zdvořile odmítla, začíná, má Webnode (5. 12.)
