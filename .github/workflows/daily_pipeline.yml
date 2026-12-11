@@ -113,13 +113,20 @@ jobs:
               # (kavarna 3×, elektrikari 2×, penzion 1×, zubni 1×). Logoped
               # vyřazen. Stropy na obor viz krok „Spusť pipeline“.
               # Vyhodnotit kolem 23. 12.: odezva prosince proti listopadu (1,7 %).
-              1) MATRIX='["psycholog","masaze","kvetinarstvi","pekarna","fyzioterapie","kavarna"]' ;;
-              2) MATRIX='["psycholog","masaze","kvetinarstvi","pekarna","fyzioterapie","elektrikari"]' ;;
-              3) MATRIX='["psycholog","masaze","kvetinarstvi","pekarna","fyzioterapie","kavarna"]' ;;
-              4) MATRIX='["psycholog","masaze","kvetinarstvi","pekarna","fyzioterapie","penzion"]' ;;
-              5) MATRIX='["psycholog","masaze","kvetinarstvi","pekarna","fyzioterapie","kavarna"]' ;;
-              6) MATRIX='["psycholog","masaze","kvetinarstvi","pekarna","fyzioterapie","elektrikari"]' ;;
-              7) MATRIX='["psycholog","masaze","kvetinarstvi","pekarna","fyzioterapie","zubni"]' ;;
+              # 11. 12. 2026: KAVÁRNY KAŽDOU NOC, PSYCHOLOGOVÉ KRÁTCE (report 10. 12.,
+              # 26 806 mailů po dopočtu historie): kavarna 2,0 % ▲ je nově průkazně
+              # nad průměrem → jede každou noc se stropem 15. Psycholog (2,9 % ▲)
+              # je v malých obcích skoro vyčerpaný: 10. 12. dal za 90 minut jen
+              # 2 drafty → zůstává první, ale jen 45 minut a strop 10, ať nebere
+              # okno ostatním. Sedmý slot (penzion/elektrikari/zubni) se pustí jen
+              # tehdy, když předchozí obory skončí před 03:00 UTC (krok „Hlídej okno“).
+              1) MATRIX='["psycholog","masaze","kvetinarstvi","pekarna","fyzioterapie","kavarna","penzion"]' ;;
+              2) MATRIX='["psycholog","masaze","kvetinarstvi","pekarna","fyzioterapie","kavarna","elektrikari"]' ;;
+              3) MATRIX='["psycholog","masaze","kvetinarstvi","pekarna","fyzioterapie","kavarna","zubni"]' ;;
+              4) MATRIX='["psycholog","masaze","kvetinarstvi","pekarna","fyzioterapie","kavarna","penzion"]' ;;
+              5) MATRIX='["psycholog","masaze","kvetinarstvi","pekarna","fyzioterapie","kavarna","elektrikari"]' ;;
+              6) MATRIX='["psycholog","masaze","kvetinarstvi","pekarna","fyzioterapie","kavarna","zubni"]' ;;
+              7) MATRIX='["psycholog","masaze","kvetinarstvi","pekarna","fyzioterapie","kavarna","penzion"]' ;;
             esac
             # 4. 12. 2026: E-SHOPY — krátký slot každou noc pro kampaň „asistent“
             # (obor eshop: jen draft, žádné demo ani demo repo; strop 25 draftů
@@ -173,7 +180,8 @@ jobs:
     # 26.11.2026: 75 → 90 min/obor (Matyáš chce víc draftů; okno: start ~16-18 UTC +9h = konec do ~03 UTC, sloty 04:00)
     # Slovenské obory (*_sk) jsou malý test: nejvýš 30 minut, ať neubírají okno českým.
     # E-shopy (jen kampaň „asistent“, bez dem): krátký slot, nejvýš 45 minut.
-    timeout-minutes: ${{ endsWith(matrix.industry, '_sk') && 30 || (matrix.industry == 'eshop' && 45 || 90) }}
+    # 11. 12. 2026: psycholog také jen 45 minut (v malých obcích už skoro nikoho nenachází).
+    timeout-minutes: ${{ endsWith(matrix.industry, '_sk') && 30 || ((matrix.industry == 'eshop' || matrix.industry == 'psycholog') && 45 || 90) }}
     strategy:
       fail-fast: false
       max-parallel: 1
@@ -310,7 +318,8 @@ jobs:
             # přesně tolik, kolik se denně odešle (110 minus 25 e-shopů).
             # Proměnná CZ_MAX_TOTAL dál přebíjí všechno (0 = bez stropu).
             case "${{ matrix.industry }}" in
-              psycholog|masaze|kvetinarstvi|pekarna|fyzioterapie) STROP=15 ;;
+              # 11. 12. 2026: kavarna mezi obory se stropem 15, psycholog zpět na 10.
+              masaze|kvetinarstvi|pekarna|fyzioterapie|kavarna) STROP=15 ;;
               *) STROP=10 ;;
             esac
             STROP="${{ vars.CZ_MAX_TOTAL || '' }}${{ vars.CZ_MAX_TOTAL && ' ' || '' }}$STROP"

@@ -272,11 +272,11 @@ def t_zapojeni():
     ok(wf.index('ESHOP_ENABLED:-}" = "true"') < wf.index('SK_ENABLED:-}" = "true"'),
        "workflow: eshop se přidává před SK, takže výsledné pořadí je SK, eshop, české obory")
     ok("--industry eshop --target 5 --max-total 25" in wf, "workflow: --target 5 --max-total 25")
-    ok("matrix.industry == 'eshop' && 45" in wf, "workflow: timeout 45 minut")
+    ok("(matrix.industry == 'eshop' || matrix.industry == 'psycholog') && 45 || 90" in wf, "workflow: timeout 45 minut (eshop, psycholog)")
     ok(wf.count("'eshop': None") + wf.count("'eshop':        None") == 3, "workflow: tři tabulky dem znají eshop bez repa")
-    # Rozpis platný od 9. 12. 2026 (přeskládáno podle odezvy oborů).
-    for den in ('1) MATRIX=\'["psycholog","masaze","kvetinarstvi","pekarna","fyzioterapie","kavarna"]\'',
-                '7) MATRIX=\'["psycholog","masaze","kvetinarstvi","pekarna","fyzioterapie","zubni"]\''):
+    # Rozpis platný od 11. 12. 2026 (kavárny každou noc, sedmý slot se střídá).
+    for den in ('1) MATRIX=\'["psycholog","masaze","kvetinarstvi","pekarna","fyzioterapie","kavarna","penzion"]\'',
+                '7) MATRIX=\'["psycholog","masaze","kvetinarstvi","pekarna","fyzioterapie","kavarna","penzion"]\''):
         ok(den in wf, "workflow: česká rotace beze změny")
 
     # skládání matice jako v shellu
