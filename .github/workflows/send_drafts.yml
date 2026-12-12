@@ -229,6 +229,17 @@ jobs:
           M365_SK_PASSWORD: ${{ secrets.M365_SK_PASSWORD }}
           # Prázdné = bez Reply-To, odpovědi chodí na info@strankyprevas.sk.
           M365_SK_REPLY_TO: ''
+          # 12. 12. 2026: FRANCIE (připraveno, výchozí stav VYPNUTO). Drafty
+          # s hlavičkou X-SPV-Market: fr jdou JEN přes tuhle schránku a JEN když
+          # je repo proměnná FR_ENABLED=true a existuje secret M365_FR_PASSWORD.
+          # Jinak zůstanou ležet v konceptech, nic se nemaže a nic neodejde
+          # jinudy. České ani slovenské pošty se tohle nastavení netýká.
+          FR_ENABLED: ${{ vars.FR_ENABLED }}
+          M365_FR_USER: contact@sitespourvous.fr
+          M365_FR_PASSWORD: ${{ secrets.M365_FR_PASSWORD }}
+          # Prázdné = bez Reply-To, odpovědi chodí na francouzskou schránku
+          # (stejně jako u Slovenska).
+          M365_FR_REPLY_TO: ''
         run: |
           set -euo pipefail
           # Takt ~1 mail/min (--delay 60, rozptyl ±25 % = 45–75 s).
@@ -237,7 +248,8 @@ jobs:
           # kazí pověst odesílatele rychleji než cokoliv jiného.
           # --sk-daily-cap: vlastní denní strop slovenských mailů (zahřívání
           # nové schránky); do českého --daily-cap se nepočítají a naopak.
-          FLAGS="--delay 60 --jitter 0.25 --skip-no-mx --limit $LIMIT --daily-cap 110 --sk-daily-cap 10"
+          # --fr-daily-cap: totéž pro francouzské maily (platí jen při FR_ENABLED=true).
+          FLAGS="--delay 60 --jitter 0.25 --skip-no-mx --limit $LIMIT --daily-cap 110 --sk-daily-cap 10 --fr-daily-cap 10"
           if [ "$DRY" = "true" ]; then
             FLAGS="$FLAGS --dry-run"
           fi

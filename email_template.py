@@ -767,10 +767,197 @@ def generate_email_sk(restaurant, demo_url="", city=""):
             "ab_variant": "sk", "framing": "sk"}
 
 
+# ─────────────────────────────────────────────────────────────────────────────
+# FRANCIE (připravená větev od 12/2026) — značka Sites Pour Vous
+# Stejný přístup jako Slovensko: krátké texty psané jako od jednoho člověka,
+# bez A/B variant, bez tracking pixelu a bez AI personalizace. Vykání.
+#
+# Povinné náležitosti podle francouzských pravidel pro obchodní sdělení
+# (CNIL, čl. L.34-5 CPCE; oslovujeme podnikatele v souvislosti s jejich
+# profesí) nese KAŽDÝ mail včetně obou připomínek, viz fr_mentions():
+#   1. kdo píše (jméno, značka, kdo za ní stojí, e-mail, web),
+#   2. jednoduché bezplatné odhlášení — odpovědí „STOP“ na mail (stejný
+#      princip jako u české a slovenské větve: odhlášení odpovědí),
+#   3. odkud adresu máme (veřejně dostupný údaj o podniku).
+# ─────────────────────────────────────────────────────────────────────────────
+from config import (FR_SENDER_COMPANY, FR_SENDER_EMAIL, FR_SENDER_LEGAL,
+                    FR_SENDER_WEBSITE)
+
+# Cena francouzské nabídky: 349 € ročně se vším.
+FR_PRIX = ("Le site coûte 349 € par an, tout compris : nom de domaine, "
+           "hébergement et modifications. Vous ne payez rien avant la mise en ligne.")
+FR_PRIX_RAPPEL = ("Pour rappel, le site coûte 349 € par an, nom de domaine, "
+                  "hébergement et modifications compris.")
+
+FR_SIGNATURE = ("Matyáš Vrba", FR_SENDER_COMPANY, FR_SENDER_WEBSITE.replace("https://", ""))
+
+# Odkud adresu máme — podle zdroje kontaktu (main.py: contact_source).
+# Neznámý zdroj (např. připomínka z tabulky) = obecná věta.
+FR_SOURCES = {
+    "rge": "dans l'annuaire public des professionnels RGE (données ouvertes de l'ADEME)",
+    "osm": "sur la carte publique OpenStreetMap",
+    "web": "sur le site internet de votre entreprise",
+}
+FR_SOURCE_DEFAUT = ("dans des sources publiques (annuaire professionnel ou "
+                    "site internet de votre entreprise)")
+
+# Reálné klientské weby (české) jako reference.
+FR_REFERENCES = "elektrodudak.cz"
+
+
+def fr_a_ville(city: str) -> str:
+    """„à Angers“, „au Mans“, „aux Sables-d'Olonne“, „à La Rochelle“.
+    Prázdné město = prázdný řetězec (věta se pak obejde bez místa)."""
+    c = (city or "").strip()
+    if not c:
+        return ""
+    if c.startswith("Le "):
+        return "au " + c[3:]
+    if c.startswith("Les "):
+        return "aux " + c[4:]
+    return "à " + c
+
+
+def fr_mentions(source: str = "") -> str:
+    """Povinná patička francouzského mailu: zdroj adresy, odhlášení, odesílatel."""
+    ou = FR_SOURCES.get((source or "").strip().lower(), FR_SOURCE_DEFAUT)
+    return (
+        f"Vous recevez ce message parce que l'adresse e-mail de votre entreprise est "
+        f"publiée {ou}. Je l'utilise uniquement pour vous proposer ce service, en lien "
+        f"avec votre activité professionnelle. Pour ne plus recevoir de message de ma "
+        f"part, répondez simplement « STOP » à cet e-mail : c'est gratuit, je supprimerai "
+        f"vos coordonnées et je ne vous écrirai plus. "
+        f"Expéditeur : {FR_SIGNATURE[0]}, {FR_SENDER_COMPANY} ({FR_SENDER_LEGAL}), "
+        f"{FR_SENDER_EMAIL}, {FR_SENDER_WEBSITE}"
+    )
+
+
+def fr_subject(name, category) -> str:
+    """Předmět francouzského mailu. Tvar „Název – je vous ai préparé une
+    maquette…“ je záměrný: send_drafts.py podle něj pozná strojový francouzský
+    outreach a vytáhne název."""
+    if category == "bez_webu":
+        return f"{name} – je vous ai préparé une maquette de site internet"
+    return f"{name} – je vous ai préparé une maquette de nouveau site"
+
+
+def _fr_assemble(odstavce, demo_url, source):
+    """Z odstavců složí (plain, html). Odstavec None = místo pro odkaz na ukázku."""
+    import html as _html
+    e = _html.escape
+    podpis_plain = (f"Bien cordialement,\n{FR_SIGNATURE[0]}\n"
+                    f"{FR_SIGNATURE[1]}, {FR_SIGNATURE[2]}\n{FR_SENDER_EMAIL}")
+    mentions = fr_mentions(source)
+    casti, html_casti = ["Bonjour,"], ["<p>Bonjour,</p>\n"]
+    for o in odstavce:
+        if o is None:
+            if demo_url:
+                casti.append(demo_url)
+                html_casti.append(f'<p><a href="{e(demo_url, quote=True)}">{e(demo_url)}</a></p>\n')
+            continue
+        casti.append(o)
+        html_casti.append(f"<p>{e(o)}</p>\n")
+    casti += [podpis_plain, mentions]
+    body = "\n\n".join(casti)
+    html_body = (
+        '<div style="font-family: Arial, sans-serif; font-size: 15px; line-height: 1.7; color: #222; max-width: 680px;">\n'
+        + "".join(html_casti)
+        + f'<p style="margin-top:24px;">Bien cordialement,<br>{e(FR_SIGNATURE[0])}<br>'
+          f'{e(FR_SIGNATURE[1])}, <a href="{FR_SENDER_WEBSITE}">{e(FR_SIGNATURE[2])}</a><br>'
+          f'{e(FR_SENDER_EMAIL)}</p>\n'
+        + f'<p style="font-size:12px;color:#9a9a9a;margin-top:18px;border-top:1px solid #eee;padding-top:12px;">{e(mentions)}</p>\n'
+        + "</div>"
+    )
+    return body, html_body
+
+
+def generate_email_fr(restaurant, demo_url="", city=""):
+    """Francouzský oslovovací mail (obory *_fr). Oborová slova bere z industries
+    (fr_pour_qui, fr_recherche, fr_entreprise, fr_son_nom, fr_references). Dvě
+    varianty podle kategorie: bez_webu / spatny_web. Vrací stejný slovník jako
+    generate_email()."""
+    name = restaurant.get("name", "")
+    website = restaurant.get("website", "")
+    category = restaurant.get("category", "bez_webu")
+    domain = website.replace("https://", "").replace("http://", "").rstrip("/") if website else ""
+    if domain.startswith("www."):
+        domain = domain[4:]
+    ou = fr_a_ville(city)
+
+    ind = get_industry(restaurant.get("industry", "elektrikar_fr"))
+    pour_qui = ind.get("fr_pour_qui", "pour les artisans et les indépendants")
+    recherche = ind.get("fr_recherche", "des professionnels")
+    entreprise = ind.get("fr_entreprise", "votre entreprise")
+    son_nom = ind.get("fr_son_nom", "à son nom")
+    references = ind.get("fr_references", FR_REFERENCES)
+
+    intro = (f"Je m'appelle Matyáš et je crée des sites internet {pour_qui}. "
+             f"En cherchant {recherche}{' ' + ou + ' et aux alentours' if ou else ''}, "
+             f"je suis tombé sur {entreprise} ({name})")
+    if category == "bez_webu":
+        p1 = (f"{intro} et je n'ai pas trouvé de site internet {son_nom}. Je me suis donc "
+              f"permis de préparer une maquette pour vous montrer à quoi il pourrait ressembler :")
+        p2 = ("Les textes et les photos sont pour l'instant des exemples, je les remplacerais "
+              "par les vôtres. Si vous avez déjà un site et qu'il m'a échappé, je vous prie de "
+              "m'excuser, n'hésitez pas à me le signaler.")
+    else:
+        p1 = (f"{intro} et j'ai regardé votre site {domain}. Je pense qu'une version plus "
+              f"moderne lui ferait du bien, surtout pour qu'il soit agréable à lire sur un "
+              f"téléphone et qu'il se charge vite. Je me suis donc permis de préparer une "
+              f"maquette pour vous montrer à quoi pourrait ressembler le nouveau :")
+        p2 = ("Les textes et les photos sont pour l'instant des exemples, je les remplacerais "
+              "par les vôtres.")
+    p3 = (f"Je suis installé en République tchèque, où j'ai réalisé la plupart de mes sites "
+          f"jusqu'ici, par exemple {references}, et je commence maintenant à travailler avec "
+          f"des professionnels en France. {FR_PRIX}")
+    p4 = ("Si cela vous intéresse, il suffit de répondre à cet e-mail et nous verrons "
+          "la suite ensemble.")
+
+    body, html_body = _fr_assemble([p1, None, p2, p3, p4], demo_url,
+                                   restaurant.get("contact_source", ""))
+    return {"subject": fr_subject(name, category), "body": body, "html_body": html_body,
+            "to_name": name, "ab_variant": "fr", "framing": "fr"}
+
+
+def generate_followup_fr(name, demo_url, final=False, source=""):
+    """Francouzská připomínka: final=False první (po ~5 dnech), final=True druhá
+    a poslední („dernier message“). Vrací (subject, plain, html) jako
+    check_followups.make_followup_body()."""
+    if not final:
+        subject = f"{name} – votre maquette de site est toujours en ligne"
+        odstavce = [
+            (f"Il y a quelques jours, je vous ai envoyé une maquette de site internet "
+             f"préparée pour {name}. Je voulais simplement m'assurer que mon message ne "
+             f"s'était pas perdu. La maquette est toujours visible ici :"),
+            None,
+            ("Si vous avez des questions ou si cela vous intéresse, il suffit de répondre "
+             "à cet e-mail. Et si ce n'est pas le bon moment, aucun souci : dites-le-moi "
+             "et je ne vous relancerai plus."),
+            FR_PRIX_RAPPEL,
+        ]
+    else:
+        subject = f"{name} – dernier message au sujet de votre maquette"
+        odstavce = [
+            (f"Il y a quelque temps, je vous ai envoyé une maquette de site internet pour "
+             f"{name}, puis un rappel. Comme je n'ai pas eu de réponse, j'imagine que ce "
+             f"n'est pas d'actualité pour vous, et c'est tout à fait normal."),
+            ("Je préfère simplement vous prévenir que je ne garderai pas la maquette en "
+             "ligne indéfiniment. Si vous souhaitez y jeter un dernier coup d'œil, la voici :"),
+            None,
+            ("Si le sujet vous intéresse plus tard, écrivez-moi et je la remettrai en ligne. "
+             "Sinon, ceci est mon dernier message : je ne vous écrirai plus."),
+        ]
+    plain, html = _fr_assemble(odstavce, demo_url, source)
+    return subject, plain, html
+
+
 def generate_email(restaurant, demo_url="", city="Praha"):
     # Slovenský trh má vlastní texty; česká větev níž se ho netýká.
     if market_of(restaurant.get("industry", "")) == "sk":
         return generate_email_sk(restaurant, demo_url=demo_url, city=city)
+    # Francouzský trh totéž.
+    if market_of(restaurant.get("industry", "")) == "fr":
+        return generate_email_fr(restaurant, demo_url=demo_url, city=city)
     name = restaurant.get("name", "")
     website = restaurant.get("website", "")
     category = restaurant.get("category", "bez_webu")

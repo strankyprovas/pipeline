@@ -16,11 +16,24 @@ def _nominatim_params(city: str, market: str = "cz") -> dict:
     (jinak by „Trnava“ nebo „Košice“ trefily stejnojmenné české obce)."""
     if market == "sk":
         return {"q": f"{city}, Slovakia", "countrycodes": "sk", "format": "json", "limit": 1}
+    if market == "fr":
+        return {"q": f"{city}, France", "countrycodes": "fr", "format": "json", "limit": 1}
     return {"q": f"{city}, Czech Republic", "format": "json", "limit": 1}
 
 
 def _get_city_bbox(city: str, market: str = "cz") -> tuple[float, float, float, float] | None:
     """Nominatim → bounding box pro město v ČR (market="sk": na Slovensku). Vrátí (south, west, north, east)."""
+    if market == "fr":
+        # Francie: střed města je v cities_list_fr.txt (katalog_fr.py), takže se
+        # Nominatimu neptáme a nehrozí záměna stejnojmenných obcí. Dotaz níž
+        # zůstává jen jako záloha pro město mimo seznam (ruční spuštění).
+        try:
+            from katalog_fr import bbox_mesta
+            _bb = bbox_mesta(city)
+            if _bb:
+                return _bb
+        except Exception as e:
+            print(f"  ⚠️  Výřez města '{city}' ze seznamu se nepodařil: {e}")
     url = "https://nominatim.openstreetmap.org/search"
     params = _nominatim_params(city, market)
     try:
@@ -126,7 +139,7 @@ out body center {limit};
             addr_parts.append(f"{postcode} {city_tag}")
         elif city_tag:
             addr_parts.append(city_tag)
-        addr_parts.append("Slovensko" if market == "sk" else "Česká republika")
+        addr_parts.append({"sk": "Slovensko", "fr": "France"}.get(market, "Česká republika"))
         address = ", ".join(filter(None, addr_parts))
 
         # Telefon
@@ -159,6 +172,9 @@ out body center {limit};
             "lon": lon,
             "city_real": city_tag or city,
         })
+        if market == "fr" and contact_email:
+            # Francouzský mail uvádí, odkud adresu máme (email_template.fr_mentions).
+            results[-1]["contact_source"] = "osm"
 
         if len(results) >= num_results:
             break
@@ -190,6 +206,10 @@ STOCK_PHOTOS_ALIAS = {
     "psycholog_sk": "psycholog",
     "masaze_sk": "masaze",
     "kvetinarstvi_sk": "kvetinarstvi",
+    # Francie: stejné fotky jako český protějšek.
+    "elektrikar_fr": "elektrikari",
+    "kvetinarstvi_fr": "kvetinarstvi",
+    "masaze_fr": "masaze",
 }
 
 
@@ -462,13 +482,16 @@ def _extract_emails(html: str, website_domain: str) -> tuple[set, set]:
     return all_emails, mailto
 
 
-def _find_contact_urls(html: str, base_url: str, website_domain: str) -> list[str]:
+def _find_contact_urls(html: str, base_url: str, website_domain: str, market: str = "cz") -> list[str]:
     """Najde URL kontaktních podstránek na webu (max 3)."""
     # Nejdřív zkus standardní cesty
     standard_paths = [
         "/kontakt", "/contact", "/kontakty", "/contacts",
         "/o-nas", "/about", "/kde-jsme",
     ]
+    if market == "fr":
+        # Francouzské weby: kontakt a povinné „mentions légales“ (bývá tam e-mail).
+        standard_paths = ["/contact", "/mentions-legales", "/nous-contacter"]
     base = base_url.rstrip("/")
     candidates = [base + path for path in standard_paths]
 
@@ -497,10 +520,11 @@ def _find_contact_urls(html: str, base_url: str, website_domain: str) -> list[st
     return result
 
 
-def scrape_email_from_website(url: str) -> str:
+def scrape_email_from_website(url: str, market: str = "cz") -> str:
     """
     Vybere nejlepší kontaktní email z webu pomocí scoringu.
     Prochází homepage + až 3 kontaktní podstránky.
+    market="fr": zkouší francouzské kontaktní cesty; výchozí chování se nemění.
     """
     if not url:
         return ""
@@ -522,7 +546,8 @@ def scrape_email_from_website(url: str) -> str:
     # 2. Najdi a načti kontaktní podstránky (jen pokud homepage nemá dobrý email)
     homepage_best = _best_email(all_emails, mailto_emails, website_domain)
     if not homepage_best or homepage_best[1] < 30:
-        contact_urls = _find_contact_urls(homepage_html, url, website_domain)
+        contact_urls = _find_contact_urls(homepage_html, url, website_domain,
+                                          **({"market": market} if market != "cz" else {}))
         for contact_url in contact_urls:
             html = _fetch_html(contact_url, timeout=6)
             if html:
@@ -581,6 +606,8 @@ def slugify_sk(name):
     (ľ, ĺ, ŕ, ä, ô, é… — ty české slugify() nezná a udělalo by z nich pomlčky),
     pak použije stejná pravidla jako slugify(). Česká větev volá dál slugify()."""
     import unicodedata
+    # Francouzské slitky NFKD nerozloží (cœur → c-ur); slovenština je nemá.
+    name = (name or "").replace("œ", "oe").replace("Œ", "Oe").replace("æ", "ae").replace("Æ", "Ae")
     bez = "".join(c for c in unicodedata.normalize("NFKD", name or "")
                   if not unicodedata.combining(c))
     return slugify(bez)
@@ -697,6 +724,12 @@ def discover_website_detail(name: str, city: str = "", fb_url: str = "", phone: 
 
     if market == "sk":
         return _discover_website_detail_sk(name, city, fb_url, phone)
+    if market == "fr":
+        # Francie: web se mimo OSM / registr / doménu e-mailu NEDOHLEDÁVÁ.
+        # Vyhledávače i Facebook roboty blokují a obcházet je nechceme. Mail
+        # pro „bez webu“ proto říká jen „nenašel jsem“ a rovnou se omlouvá pro
+        # případ, že web existuje (email_template.generate_email_fr).
+        return "", "nenalezeno"
 
     kandidati = []
 

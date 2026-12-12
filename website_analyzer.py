@@ -53,6 +53,11 @@ def analyze_technical(url):
         "neprijímam nových klientov", "neprijímame nových klientov",
         "prevádzka ukončená", "ukončili sme činnosť", "ukončenie prevádzky",
         "trvalo zatvorené", "činnosť ukončená",
+        # francouzsky (12. 12. 2026, větev Francie)
+        "fermé définitivement", "fermeture définitive", "définitivement fermé",
+        "cessation d'activité", "cessation d’activité", "activité arrêtée",
+        "nous avons cessé notre activité", "j'ai cessé mon activité",
+        "ne prends plus de nouveaux clients", "ne prenons plus de nouveaux clients",
     )
     page_text = " ".join(soup.get_text(" ").lower().split())
     for _ph in _CLOSED_PHRASES:

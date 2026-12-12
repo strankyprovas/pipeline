@@ -74,7 +74,8 @@ def generate_ai_email(restaurant: dict, demo_url: str = "", city: str = "Praha")
     # Slovensko: AI personalizace je VYPNUTÁ bez ohledu na klíč — prompt je
     # český a model by mohl vrátit český nebo míchaný text. Jde pevná
     # slovenská šablona z email_template.generate_email_sk().
-    if market_of(restaurant.get("industry", "")) == "sk":
+    # Francie stejně: jen pevná šablona generate_email_fr().
+    if market_of(restaurant.get("industry", "")) != "cz":
         return generate_email(restaurant, demo_url=demo_url, city=city)
 
     if not ANTHROPIC_API_KEY:
@@ -379,6 +380,8 @@ def generate_assistant_email(restaurant: dict, city: str = "Praha") -> dict:
     if market_of(industry) == "sk":
         # Pojistka: asistentský mail existuje jen česky, na Slovensko nesmí.
         raise ValueError("Kampaň 'asistent' nemá slovenskou verzi – pro slovenský trh ji nevolat.")
+    if market_of(industry) != "cz":
+        raise ValueError("Kampaň 'asistent' existuje jen česky – pro jiný trh ji nevolat.")
     varianta = varianta_asistenta(industry)
     if not varianta:
         raise ValueError(f"Kampaň 'asistent' není určená pro obor '{industry}'.")

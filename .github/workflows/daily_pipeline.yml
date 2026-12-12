@@ -38,6 +38,7 @@ jobs:
         env:
           MANUAL: ${{ github.event.inputs.industry }}
           SK_ENABLED: ${{ vars.SK_ENABLED }}
+          FR_ENABLED: ${{ vars.FR_ENABLED }}
           ESHOP_ENABLED: ${{ vars.ESHOP_ENABLED }}
         run: |
           set -euo pipefail
@@ -163,6 +164,24 @@ jobs:
               esac
               MATRIX="[${SK_OBORY},${MATRIX#\[}"
             fi
+            # 12. 12. 2026: FRANCIE — připravený slot, výchozí stav VYPNUTO.
+            # Zapíná se repo proměnnou FR_ENABLED=true (Settings → Secrets and
+            # variables → Actions → Variables). Bez ní se francouzský slot
+            # nepřidá a všechno běží jako dřív. Každou noc DVA francouzské
+            # obory po nejvýš 7 demech (dohromady 14; odesílá se nejvýš 10
+            # denně, --fr-daily-cap v send_drafts.yml). Jdou ZA slovenským
+            # slotem a před českými obory; ty se posunou nejvýš o ~60 minut,
+            # jejich pořadí ani složení se nemění. Tři obory se střídají po
+            # dvojicích, každý jede 4–5× týdně.
+            if [ "${FR_ENABLED:-}" = "true" ]; then
+              case "$(date -u +%u)" in
+                1|4) FR_OBORY='"elektrikar_fr","kvetinarstvi_fr"' ;;
+                2|5|7) FR_OBORY='"masaze_fr","elektrikar_fr"' ;;
+                *) FR_OBORY='"kvetinarstvi_fr","masaze_fr"' ;;
+              esac
+              # Vložit za slovenské obory (jsou-li), jinak na začátek.
+              MATRIX=$(python3 -c "import json,sys; m=json.loads(sys.argv[1]); f=json.loads('['+sys.argv[2]+']'); i=sum(1 for x in m if x.endswith('_sk')); print(json.dumps(m[:i]+f+m[i:], separators=(',',':')))" "$MATRIX" "$FR_OBORY")
+            fi
           fi
           echo "matrix=$MATRIX" >> "$GITHUB_OUTPUT"
           echo "Dnešní odvětví: $MATRIX"
@@ -181,7 +200,8 @@ jobs:
     # Slovenské obory (*_sk) jsou malý test: nejvýš 30 minut, ať neubírají okno českým.
     # E-shopy (jen kampaň „asistent“, bez dem): krátký slot, nejvýš 45 minut.
     # 11. 12. 2026: psycholog také jen 45 minut (v malých obcích už skoro nikoho nenachází).
-    timeout-minutes: ${{ endsWith(matrix.industry, '_sk') && 30 || ((matrix.industry == 'eshop' || matrix.industry == 'psycholog') && 45 || 90) }}
+    # Francouzské obory (*_fr) stejně jako slovenské: nejvýš 30 minut.
+    timeout-minutes: ${{ (endsWith(matrix.industry, '_sk') || endsWith(matrix.industry, '_fr')) && 30 || ((matrix.industry == 'eshop' || matrix.industry == 'psycholog') && 45 || 90) }}
     strategy:
       fail-fast: false
       max-parallel: 1
@@ -230,7 +250,8 @@ jobs:
       - name: Nainstaluj Chromium pro Playwright
         # Slovenské obory Firmy.cz nepoužívají (main.py ho pro *_sk přeskočí),
         # Chromium tedy nepotřebují — ušetří to pár minut z krátkého slotu.
-        if: ${{ !endsWith(matrix.industry, '_sk') }}
+        # Francouzské obory (*_fr) také ne.
+        if: ${{ !endsWith(matrix.industry, '_sk') && !endsWith(matrix.industry, '_fr') }}
         # firmy_scraper.py jede přes playwright.chromium – bez tohohle kroku
         # padá na "No module named 'playwright'" a Firmy.cz se přeskočí.
         # A protože OSM skoro nemá e-maily, znamená to nula použitelných leadů.
@@ -274,6 +295,9 @@ jobs:
             'psycholog_sk': ('psycholog-sk', 'demos-psycholog-sk'),
             'masaze_sk':    ('masaze-sk',    'demos-masaze-sk'),
             'kvetinarstvi_sk': ('kvetinarstvi-sk', 'demos-kvetinarstvi-sk'),
+            'elektrikar_fr':   ('elektrikar-fr',   'demos-elektrikar-fr'),
+            'kvetinarstvi_fr': ('kvetinarstvi-fr', 'demos-kvetinarstvi-fr'),
+            'masaze_fr':       ('masaze-fr',       'demos-masaze-fr'),
             'eshop':        None,
           }
           industry = '${{ matrix.industry }}'
@@ -297,8 +321,15 @@ jobs:
           # Kampaň eshop-web (nabídka nového e-shopu zastaralým obchodům):
           # bez proměnné ESHOP_WEB_ENABLED=true jde všem e-shopům jen asistent.
           ESHOP_WEB_ENABLED: ${{ vars.ESHOP_WEB_ENABLED }}
+          # Francie: otevřená data RGE (ADEME) pro elektrikáře. Výchozí stav
+          # vypnuto — viz úvod katalog_fr.py (robots.txt na data.ademe.fr).
+          FR_RGE_ENABLED: ${{ vars.FR_RGE_ENABLED }}
         run: |
-          if [[ "${{ matrix.industry }}" == *_sk ]]; then
+          if [[ "${{ matrix.industry }}" == *_fr ]]; then
+            # Francie: stejně malý objem jako Slovensko (nová schránka se
+            # zahřívá ~10 maily denně). Dva obory za noc po nejvýš 7 demech.
+            python3 run_all_cities.py --industry ${{ matrix.industry }} --target 5 --max-total 7
+          elif [[ "${{ matrix.industry }}" == *_sk ]]; then
             # Slovensko: malý objem (nová schránka se zahřívá ~10 maily denně).
             # Dva obory za noc po nejvýš 7 demech (dohromady 14).
             python3 run_all_cities.py --industry ${{ matrix.industry }} --target 5 --max-total 7
@@ -347,6 +378,8 @@ jobs:
             'kouc':'demos-kouc','veterinar':'demos-veterinar',
             'psycholog_sk':'demos-psycholog-sk',
             'masaze_sk':'demos-masaze-sk','kvetinarstvi_sk':'demos-kvetinarstvi-sk',
+            'elektrikar_fr':'demos-elektrikar-fr','kvetinarstvi_fr':'demos-kvetinarstvi-fr',
+            'masaze_fr':'demos-masaze-fr',
             'eshop': None,
           }
           d = DIRS[industry]
@@ -406,6 +439,8 @@ jobs:
             'kouc':'demos-kouc','veterinar':'demos-veterinar',
             'psycholog_sk':'demos-psycholog-sk',
             'masaze_sk':'demos-masaze-sk','kvetinarstvi_sk':'demos-kvetinarstvi-sk',
+            'elektrikar_fr':'demos-elektrikar-fr','kvetinarstvi_fr':'demos-kvetinarstvi-fr',
+            'masaze_fr':'demos-masaze-fr',
             'eshop': None,
           }
           d = DIRS[industry]
