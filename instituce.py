@@ -83,6 +83,37 @@ _SK_NAZEV_OBSAHUJE = (
 )
 
 
+# ── Francie ──────────────────────────────────────────────────────────────────
+# Platí JEN při market="fr" (česká ani slovenská větev se nemění).
+_FR_DOMENY_KONEC = (".gouv.fr", ".edu", "ameli.fr", "urssaf.fr", "francetravail.fr",
+                    "pole-emploi.fr", "caf.fr", "laposte.fr", "sncf.fr", "aphp.fr",
+                    "cma-france.fr", "cci.fr", "croix-rouge.fr")
+_FR_DOMENY_OBSAHUJE = ("mairie", "hopital", "hopitaux", "clinique", "universite",
+                       "lycee", "college-", "ehpad", "prefecture", "departement",
+                       "agglo", "metropole", "ccas")
+# ac-rennes.fr, univ-lyon1.fr, chu-angers.fr, ville-xy.fr, mairie-xy.fr
+_FR_DOMENA_ZACATEK = re.compile(
+    r"^(ac|univ|chu|chru|ville|mairie|sdis|ghu|ght)-[a-z0-9-]{2,}\.fr$"
+)
+_FR_NAZEV_SLOVA = re.compile(
+    r"(chu|chru|ccas|ehpad|sdis|caf|cpam|ime|esat|crous|greta|afpa|cfa)"
+)
+_FR_NAZEV_ZACATEK = re.compile(r"^(mairie|commune|ville|lycee|college|ecole|hopital|clinique) ")
+_FR_NAZEV_OBSAHUJE = (
+    "mairie de", "hotel de ville", "communaute de communes", "communaute d agglomeration",
+    "conseil departemental", "conseil regional", "prefecture", "sous prefecture",
+    "ecole primaire", "ecole maternelle", "ecole elementaire", "groupe scolaire",
+    "lycee ", "college ", "universite", "faculte", "institut universitaire",
+    "centre hospitalier", "hopital", "hopitaux", "polyclinique", "maison de retraite",
+    "maison de sante", "centre communal", "centre social", "office de tourisme",
+    "chambre de metiers", "chambre de commerce", "chambre d agriculture",
+    "gendarmerie", "police nationale", "police municipale", "sapeurs pompiers",
+    "france travail", "pole emploi", "mission locale", "croix rouge", "secours populaire",
+    "secours catholique", "restos du coeur", "etablissement public", "service public",
+    "association ", "fondation ",
+)
+
+
 def _bez_diakritiky(text):
     t = unicodedata.normalize("NFD", str(text or "").lower())
     return "".join(c for c in t if unicodedata.category(c) != "Mn")
@@ -96,6 +127,7 @@ def je_instituce(nazev="", email="", web="", market="cz"):
     přesně jako dřív.
     """
     sk = market == "sk"
+    fr = market == "fr"
     domeny = []
     if "@" in (email or ""):
         domeny.append(email.rsplit("@", 1)[1].lower().strip())
@@ -117,6 +149,14 @@ def je_instituce(nazev="", email="", web="", market="cz"):
             if any(k in d for k in _SK_DOMENY_OBSAHUJE):
                 return f"doména instituce ({d})"
             if _SK_DOMENA_ZACATEK.match(d):
+                return f"doména školy nebo úřadu ({d})"
+        if fr:
+            if any(d == k.lstrip(".") or d.endswith(k if k.startswith(".") else "." + k)
+                   for k in _FR_DOMENY_KONEC):
+                return f"doména instituce ({d})"
+            if any(k in d for k in _FR_DOMENY_OBSAHUJE):
+                return f"doména instituce ({d})"
+            if _FR_DOMENA_ZACATEK.match(d):
                 return f"doména školy nebo úřadu ({d})"
     n = _bez_diakritiky(nazev)
     n = re.sub(r"[^a-z0-9 ]+", " ", n)
@@ -141,6 +181,16 @@ def je_instituce(nazev="", email="", web="", market="cz"):
             m = _SK_NAZEV_ZACATEK.match(n)
             if m and not _FIRMA.search(n):
                 return f"název instituce ({m.group(1)})"
+        if fr:
+            for k in _FR_NAZEV_OBSAHUJE:
+                if k in n + " ":
+                    return f"název instituce („{k.strip()}“)"
+            m = _FR_NAZEV_SLOVA.search(n)
+            if m:
+                return f"název instituce (zkratka {m.group(1).upper()})"
+            m = _FR_NAZEV_ZACATEK.match(n)
+            if m:
+                return f"název instituce ({m.group(1)})"
     return ""
 
 
@@ -158,13 +208,18 @@ _ZAHRANICNI_TLD = (
 # české firmě nedává smysl). Generické domény (.com, .eu, .net…) projdou.
 _ZAHRANICNI_TLD_SK = tuple(t for t in _ZAHRANICNI_TLD if t != ".sk") + (".cz",)
 
+# Francouzský trh: .fr je doma; .cz, .lu i ostatní národní domény jsou cizina
+# (belgická, švýcarská nebo lucemburská firma není ve Francii, i když mluví
+# francouzsky). Generické domény (.com, .eu, .net, .bzh, .alsace…) projdou.
+_ZAHRANICNI_TLD_FR = tuple(t for t in _ZAHRANICNI_TLD if t != ".fr") + (".cz", ".lu")
+
 
 def je_zahranicni(email="", web="", market="cz"):
     """Vrátí doménu, pokud e-mail (nebo web) leží na zahraniční národní doméně.
 
     market="cz" (výchozí): cizí je mj. .sk. market="sk": cizí je mj. .cz, .sk ne.
     """
-    tld = _ZAHRANICNI_TLD_SK if market == "sk" else _ZAHRANICNI_TLD
+    tld = {"sk": _ZAHRANICNI_TLD_SK, "fr": _ZAHRANICNI_TLD_FR}.get(market, _ZAHRANICNI_TLD)
     domeny = []
     if "@" in (email or ""):
         domeny.append(email.rsplit("@", 1)[1].lower().strip())

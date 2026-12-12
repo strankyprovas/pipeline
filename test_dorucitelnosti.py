@@ -39,9 +39,18 @@ def main():
     ap.add_argument("--komu", required=True, help="adresy příjemců oddělené čárkou")
     ap.add_argument("--jen-sk", action="store_true",
                     help="poslat JEN ze slovenské schránky (M365_SK_USER / M365_SK_PASSWORD)")
+    ap.add_argument("--jen-fr", action="store_true",
+                    help="poslat JEN z francouzské schránky (M365_FR_USER / M365_FR_PASSWORD)")
     args = ap.parse_args()
     komu = [a.strip() for a in args.komu.split(",") if "@" in a]
-    if args.jen_sk:
+    if args.jen_fr:
+        # Francouzská schránka je mimo českou rotaci i mimo slovenský účet.
+        # Zkouška nezávisí na FR_ENABLED: pouští se ručně PŘED zapnutím větve.
+        from config import FR_SENDER_EMAIL
+        fr_u = (os.environ.get("M365_FR_USER") or FR_SENDER_EMAIL).strip()
+        fr_p = os.environ.get("M365_FR_PASSWORD") or ""
+        ucty = [(fr_u, fr_p)] if fr_p else []
+    elif args.jen_sk:
         # Slovenská schránka je mimo českou rotaci, proto má vlastní přepínač.
         sk_u = (os.environ.get("M365_SK_USER") or "info@strankyprevas.sk").strip()
         sk_p = os.environ.get("M365_SK_PASSWORD") or ""
@@ -65,7 +74,7 @@ def main():
             msg["Subject"] = f"Zkouška doručení ze schránky {user}"
             msg["From"] = formataddr(("Matyáš Vrba", user), charset="utf-8")
             msg["To"] = adresa
-            if not args.jen_sk:
+            if not args.jen_sk and not args.jen_fr:
                 msg["Reply-To"] = os.environ.get("M365_REPLY_TO", "matyas@strankyprovas.cz")
             msg["Date"] = formatdate(localtime=False)
             msg["Message-ID"] = make_msgid(domain=user.split("@")[-1])

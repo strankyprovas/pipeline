@@ -866,18 +866,170 @@ INDUSTRIES = {
             "Ručne viazané kytice z čerstvých kvetov.",
         ],
     },
+
+    # 12. 12. 2026: FRANCIE — připravená větev (značka Sites Pour Vous,
+    # sitespourvous.fr, schránka contact@sitespourvous.fr). Klíče končící na
+    # "_fr" patří francouzskému trhu (viz market_of níž): francouzské texty,
+    # hledání ve Francii, bez Firmy.cz a bez Facebooku, vlastní odesílací účet
+    # i denní strop. Generace se zapíná repo proměnnou FR_ENABLED=true; bez ní
+    # se tyhle obory nikdy nepustí.
+    # Slova pro oslovovací mail (email_template.generate_email_fr):
+    #   fr_pour_qui    „je crée des sites internet {…}“
+    #   fr_recherche   „En cherchant {…} à Angers…“
+    #   fr_entreprise  „je suis tombé sur {…}“
+    #   fr_son_nom     „pas trouvé de site internet {…}“
+    #   fr_references  české klientské weby jako ukázka práce
+    "elektrikar_fr": {
+        "name_cs": "électriciens (FR)",
+        "name_genitive_pl": "électriciens",
+        "name_cs_4": "entreprise d'électricité",
+        "search_query": "électricien {city}",
+        "places_type": "electrician",
+        "osm_filter": '["craft"="electrician"]',
+        "email_problem_no_web": (
+            "vous n'avez pas de site internet – alors que vos clients cherchent "
+            "un électricien en ligne avant de décrocher le téléphone"
+        ),
+        "email_problem_bad_web": (
+            "votre site pourrait mieux présenter vos prestations et faciliter "
+            "la demande de devis depuis un téléphone"
+        ),
+        "email_cta": "Je crée des sites internet pour les électriciens {city_phrase}.",
+        "fr_pour_qui": "pour les électriciens",
+        "fr_recherche": "des électriciens",
+        "fr_entreprise": "votre entreprise",
+        "fr_son_nom": "à son nom",
+        "fr_references": "elektrodudak.cz",
+        "taglines": [
+            "L'électricité en toute sécurité",
+            "Votre électricien de confiance",
+            "Un travail soigné, des prix annoncés à l'avance",
+            "Installations, dépannages et mises aux normes",
+            "Un artisan à votre écoute",
+        ],
+        "subtitles": [
+            "Installation, rénovation et dépannage électrique pour les particuliers et les professionnels.",
+            "Un devis clair avant de commencer et un chantier propre à la fin.",
+            "Dépannage rapide, mise aux normes et installations neuves, avec garantie.",
+        ],
+        "about_texts": [
+            "Nous sommes une entreprise d'électricité à taille humaine. Nous réalisons des installations neuves, des rénovations et des dépannages, toujours avec le même soin. Le prix est annoncé à l'avance et le travail est garanti.",
+            "Artisans électriciens qualifiés, nous intervenons chez les particuliers comme chez les professionnels. Tableau électrique, prises, éclairage ou mise aux normes : nous vous expliquons ce qu'il y a à faire et combien cela coûte avant de commencer.",
+            "Notre métier, c'est une électricité sûre et durable. Nous prenons le temps de comprendre votre besoin, nous respectons les délais annoncés et nous laissons toujours un chantier propre.",
+        ],
+        "about_short": [
+            "Installation, dépannage et mise aux normes, avec garantie.",
+            "Un électricien sérieux pour les particuliers et les professionnels.",
+            "Votre électricien de proximité.",
+        ],
+    },
+    "kvetinarstvi_fr": {
+        "name_cs": "fleuristes (FR)",
+        "name_genitive_pl": "fleuristes",
+        "name_cs_4": "boutique de fleurs",
+        "search_query": "fleuriste {city}",
+        "places_type": "florist",
+        "osm_filter": '["shop"="florist"]',
+        "email_problem_no_web": (
+            "vous n'avez pas de site internet – alors que l'on cherche aujourd'hui "
+            "un fleuriste en ligne et que l'on choisit d'après les photos des bouquets"
+        ),
+        "email_problem_bad_web": (
+            "votre site pourrait mieux mettre en valeur vos bouquets – les clients "
+            "choisissent d'après les photos avant même de venir en boutique"
+        ),
+        "email_cta": "Je crée des sites internet pour les fleuristes {city_phrase}.",
+        "fr_pour_qui": "pour les fleuristes",
+        "fr_recherche": "des fleuristes",
+        "fr_entreprise": "votre boutique",
+        "fr_son_nom": "à son nom",
+        "fr_references": "kvetinynyrany.cz",
+        "taglines": [
+            "Des bouquets qui font plaisir",
+            "Des fleurs pour chaque occasion",
+            "Dites-le avec des fleurs",
+            "Des bouquets composés avec soin",
+            "Des fleurs fraîches chaque jour",
+            "La beauté des fleurs, chez vous",
+        ],
+        "subtitles": [
+            "Nous composons votre bouquet sur mesure, du mariage à la petite attention du quotidien.",
+            "Des fleurs fraîches et des bouquets originaux pour vous et pour ceux que vous aimez.",
+            "Chaque bouquet est unique, composé avec le sens des couleurs et du détail.",
+        ],
+        "about_texts": [
+            "Nous sommes une boutique de fleurs qui aime les couleurs et le détail. Chaque bouquet est composé à la main avec des fleurs fraîches, selon l'occasion et vos envies. Nous croyons qu'un bouquet bien choisi en dit plus que de longs discours.",
+            "Notre boutique est née de l'amour des fleurs. Nous choisissons des fleurs fraîches, nous composons des bouquets pour les mariages, les fêtes et les jours ordinaires, et nous vous conseillons volontiers. Passez nous voir.",
+            "Chez nous, vous trouverez des fleurs fraîches, des compositions de mariage et de deuil et des bouquets à offrir, réalisés sur mesure. Chaque création est faite avec soin, pour faire plaisir à la personne qui la reçoit comme à vous.",
+        ],
+        "about_short": [
+            "Fleurs fraîches et bouquets sur mesure.",
+            "Des bouquets composés avec soin pour chaque occasion.",
+            "Des bouquets faits main avec des fleurs fraîches.",
+        ],
+    },
+    "masaze_fr": {
+        "name_cs": "praticiens en massage bien-être (FR)",
+        "name_genitive_pl": "praticiens en massage bien-être",
+        "name_cs_4": "cabinet de massage bien-être",
+        "search_query": "massage bien-être {city}",
+        "places_type": "spa",
+        "osm_filter": '["shop"="massage"]',
+        "email_problem_no_web": (
+            "vous n'avez pas de site internet – alors que l'on cherche un massage "
+            "en ligne et que l'on choisit d'après le lieu et les prestations"
+        ),
+        "email_problem_bad_web": (
+            "votre site pourrait mieux présenter vos massages et faciliter la prise "
+            "de rendez-vous"
+        ),
+        "email_cta": "Je crée des sites internet pour les praticiens en massage bien-être {city_phrase}.",
+        "fr_pour_qui": "pour les praticiens en massage bien-être",
+        "fr_recherche": "des massages bien-être",
+        "fr_entreprise": "votre activité",
+        "fr_son_nom": "à son nom",
+        "fr_references": "lymfanelle.cz ou petrakovalska.cz",
+        "taglines": [
+            "Un moment de calme rien que pour vous",
+            "Là où le corps et l'esprit se reposent",
+            "Un soin qui redonne de l'énergie",
+            "Votre parenthèse de détente",
+            "L'harmonie du corps et de l'esprit",
+        ],
+        "subtitles": [
+            "Des massages bien-être adaptés à vos besoins.",
+            "Oubliez le stress du quotidien : venez vous détendre et reprendre des forces.",
+            "Massages relaxants et massages toniques, au même endroit.",
+        ],
+        "about_texts": [
+            "Nous pratiquons le massage bien-être avec passion. Chaque séance est adaptée à la personne et à ce dont son corps a besoin ce jour-là. Pour nous, un massage régulier est un vrai moment pour soi.",
+            "Ce lieu est né de l'envie d'offrir un endroit où l'on peut vraiment déconnecter. Nous travaillons avec des techniques éprouvées et des huiles de qualité. Venez essayer.",
+            "Chacun mérite un moment de calme. C'est pourquoi nous prenons le temps d'écouter chaque personne et nous créons une atmosphère dans laquelle on se sent tout de suite bien.",
+        ],
+        "about_short": [
+            "Massages bien-être dans un cadre apaisant.",
+            "Votre parenthèse de calme et de détente.",
+            "Un accompagnement personnalisé, à votre écoute.",
+        ],
+    },
 }
 
 
 def market_of(industry) -> str:
-    """Trh, do kterého obor patří: "sk" pro klíče končící na "_sk", jinak "cz".
+    """Trh, do kterého obor patří: "sk" pro klíče končící na "_sk", "fr" pro
+    klíče končící na "_fr", jinak "cz".
 
-    Jediné místo, podle kterého se pipeline rozhoduje mezi českou a slovenskou
-    větví (jazyk mailů, hledání měst, filtr domén, odesílací účet, denní strop).
-    Prázdná nebo neznámá hodnota = "cz", takže staré řádky v Sheetu bez oboru
-    zůstávají české.
+    Jediné místo, podle kterého se pipeline rozhoduje mezi českou, slovenskou
+    a francouzskou větví (jazyk mailů, hledání měst, filtr domén, odesílací
+    účet, denní strop). Prázdná nebo neznámá hodnota = "cz", takže staré řádky
+    v Sheetu bez oboru zůstávají české.
     """
-    return "sk" if str(industry or "").strip().lower().endswith("_sk") else "cz"
+    klic = str(industry or "").strip().lower()
+    if klic.endswith("_sk"):
+        return "sk"
+    if klic.endswith("_fr"):
+        return "fr"
+    return "cz"
 
 
 def get_industry(key: str) -> dict:

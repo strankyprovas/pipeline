@@ -74,6 +74,17 @@ jobs:
           DRY: ${{ github.event.inputs.dry_run || 'false' }}
           SYNC_ONLY: ${{ github.event.inputs.sync_only || 'false' }}
           WINDOW: ${{ github.event.inputs.reply_window_days || '60' }}
+          # 12. 12. 2026: FRANCIE — připomínky z francouzské schránky
+          # (followups_fr.py). Posílají se JEN když jsou OBĚ repo proměnné
+          # FR_ENABLED i FR_FOLLOWUPS_ENABLED rovny true a existuje secret
+          # M365_FR_PASSWORD. Bez nich se nestane nic. Připomínky mají vlastní
+          # přepínač, protože odpovědi a odhlášení z francouzské schránky automat
+          # nečte — viz úvod followups_fr.py, co musí platit před zapnutím.
+          FR_ENABLED: ${{ vars.FR_ENABLED }}
+          FR_FOLLOWUPS_ENABLED: ${{ vars.FR_FOLLOWUPS_ENABLED }}
+          M365_FR_USER: contact@sitespourvous.fr
+          M365_FR_PASSWORD: ${{ secrets.M365_FR_PASSWORD }}
+          M365_FR_REPLY_TO: ''
         run: |
           set -euo pipefail
           FLAGS="--days 5 --max-days 30 --limit $LIMIT --delay 45 --reply-window-days $WINDOW"

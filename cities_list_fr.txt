@@ -1,0 +1,271 @@
+# Francouzská města pro obory *_fr (run_all_cities.py), největší první.
+# Střední a menší města: obce s 20 000–160 000 obyvateli v pevninské Francii
+# a na Korsice, BEZ regionu Île-de-France (Paříž a její aglomerace) a bez
+# zámořských území. Zdroj: geo.api.gouv.fr (stav 12. 12. 2026).
+# Formát řádku:  Město;zeměpisná šířka;zeměpisná délka;département
+# Souřadnice středu obce slouží hledání v okolí (OSM výřez, katalog_fr.py),
+# takže se neptáme Nominatimu a nehrozí záměna stejnojmenných obcí.
+# Pozici v seznamu drží state/<obor>.txt.
+Angers;47.4819;-0.5629;Maine-et-Loire
+Grenoble;45.1842;5.7155;Isère
+Nîmes;43.8322;4.3429;Gard
+Aix-en-Provence;43.5360;5.3879;Bouches-du-Rhône
+Clermont-Ferrand;45.7870;3.1127;Puy-de-Dôme
+Le Mans;47.9819;0.1957;Sarthe
+Brest;48.4085;-4.4996;Finistère
+Tours;47.3943;0.6949;Indre-et-Loire
+Amiens;49.8987;2.2847;Somme
+Annecy;45.9024;6.1264;Haute-Savoie
+Limoges;45.8567;1.2260;Haute-Vienne
+Metz;49.1048;6.1962;Moselle
+Perpignan;42.6990;2.9045;Pyrénées-Orientales
+Besançon;47.2602;6.0123;Doubs
+Rouen;49.4412;1.0912;Seine-Maritime
+Orléans;47.8734;1.9122;Loiret
+Caen;49.1846;-0.3722;Calvados
+Mulhouse;47.7526;7.3255;Haut-Rhin
+Nancy;48.6881;6.1734;Meurthe-et-Moselle
+Tourcoing;50.7210;3.1577;Nord
+Roubaix;50.6887;3.1843;Nord
+Avignon;43.9416;4.8333;Vaucluse
+Poitiers;46.5846;0.3715;Vienne
+Dunkerque;51.0183;2.3431;Nord
+Béziers;43.3481;3.2342;Hérault
+Pau;43.3219;-0.3435;Pyrénées-Atlantiques
+La Rochelle;46.1620;-1.1765;Charente-Maritime
+Cherbourg-en-Cotentin;49.6277;-1.6356;Manche
+Mérignac;44.8313;-0.6820;Gironde
+Antibes;43.5823;7.1048;Alpes-Maritimes
+Ajaccio;41.9228;8.7058;Corse-du-Sud
+Saint-Nazaire;47.2768;-2.2392;Loire-Atlantique
+Cannes;43.5454;7.0152;Alpes-Maritimes
+Calais;50.9523;1.8690;Pas-de-Calais
+Pessac;44.7860;-0.6810;Gironde
+Colmar;48.1115;7.3924;Haut-Rhin
+Vénissieux;45.7012;4.8805;Rhône
+Valence;44.9234;4.9164;Drôme
+Quimper;47.9982;-4.0972;Finistère
+Bourges;47.0780;2.3983;Cher
+La Seyne-sur-Mer;43.0837;5.8789;Var
+Montauban;44.0217;1.3646;Tarn-et-Garonne
+Villeneuve-d'Ascq;50.6362;3.1619;Nord
+Troyes;48.2924;4.0761;Aube
+Chambéry;45.5822;5.9064;Savoie
+Niort;46.3274;-0.4613;Deux-Sèvres
+Fréjus;43.4553;6.7848;Var
+Lorient;47.7494;-3.3799;Morbihan
+Narbonne;43.1493;3.0337;Aude
+Hyères;43.1139;6.2357;Var
+Vannes;47.6577;-2.7485;Morbihan
+Beauvais;49.4425;2.0877;Oise
+La Roche-sur-Yon;46.6659;-1.4162;Vendée
+Cholet;47.0358;-0.8750;Maine-et-Loire
+Bayonne;43.4844;-1.4611;Pyrénées-Atlantiques
+Cagnes-sur-Mer;43.6712;7.1502;Alpes-Maritimes
+Vaulx-en-Velin;45.7776;4.9250;Rhône
+Saint-Quentin;49.8475;3.2790;Aisne
+Arles;43.5441;4.6513;Bouches-du-Rhône
+Albi;43.9290;2.1323;Tarn
+Saint-Herblain;47.2246;-1.6306;Loire-Atlantique
+Grasse;43.6560;6.9370;Alpes-Maritimes
+Les Sables-d'Olonne;46.5264;-1.7611;Vendée
+Laval;48.0578;-0.7692;Mayenne
+Évreux;49.0180;1.1406;Eure
+Saint-Priest;45.7014;4.9474;Rhône
+Martigues;43.3839;5.0451;Bouches-du-Rhône
+Aubagne;43.2904;5.5643;Bouches-du-Rhône
+Saint-Malo;48.6465;-2.0066;Ille-et-Vilaine
+Blois;47.5813;1.3049;Loir-et-Cher
+Brive-la-Gaillarde;45.1450;1.5144;Corrèze
+Bastia;42.6861;9.4240;Haute-Corse
+Talence;44.8061;-0.5918;Gironde
+Alès;44.1250;4.0905;Gard
+Carcassonne;43.2078;2.3491;Aude
+Belfort;47.6458;6.8410;Territoire de Belfort
+Charleville-Mézières;49.7802;4.7304;Ardennes
+Sète;43.3844;3.6441;Hérault
+Chalon-sur-Saône;46.7896;4.8509;Saône-et-Loire
+Tarbes;43.2387;0.0653;Hautes-Pyrénées
+Saint-Brieuc;48.5108;-2.7657;Côtes-d'Armor
+Istres;43.5455;4.9477;Bouches-du-Rhône
+Salon-de-Provence;43.6430;5.0490;Bouches-du-Rhône
+Caluire-et-Cuire;45.7986;4.8494;Rhône
+Rezé;47.1733;-1.5573;Loire-Atlantique
+Valenciennes;50.3620;3.5142;Nord
+Anglet;43.4893;-1.5193;Pyrénées-Atlantiques
+Bron;45.7355;4.9116;Rhône
+Châlons-en-Champagne;48.9656;4.3801;Marne
+Châteauroux;46.8023;1.6903;Indre
+Arras;50.2893;2.7679;Pas-de-Calais
+Thionville;49.3718;6.1443;Moselle
+Villenave-d'Ornon;44.7736;-0.5523;Gironde
+Castres;43.6132;2.2448;Tarn
+Bourg-en-Bresse;46.2027;5.2469;Ain
+Le Cannet;43.5745;7.0010;Alpes-Maritimes
+Angoulême;45.6458;0.1450;Charente
+Gap;44.5797;6.0616;Hautes-Alpes
+Colomiers;43.6116;1.3245;Haute-Garonne
+Wattrelos;50.7125;3.2159;Nord
+Draguignan;43.5346;6.4651;Var
+Compiègne;49.4006;2.8547;Oise
+Montélimar;44.5545;4.7454;Drôme
+Boulogne-sur-Mer;50.7303;1.6062;Pas-de-Calais
+Douai;50.3785;3.1004;Nord
+Marcq-en-Barœul;50.6793;3.1006;Nord
+La Ciotat;43.1882;5.6175;Bouches-du-Rhône
+Joué-lès-Tours;47.3374;0.6544;Indre-et-Loire
+Chartres;48.4481;1.5046;Eure-et-Loir
+Oullins-Pierre-Bénite;45.7080;4.8112;Rhône
+Thonon-les-Bains;46.3745;6.4776;Haute-Savoie
+Saint-Martin-d'Hères;45.1782;5.7646;Isère
+Annemasse;46.1890;6.2476;Haute-Savoie
+Échirolles;45.1441;5.7148;Isère
+Saint-Raphaël;43.4582;6.8483;Var
+Six-Fours-les-Plages;43.0843;5.8079;Var
+Vitrolles;43.4509;5.2656;Bouches-du-Rhône
+Meyzieu;45.7785;5.0114;Rhône
+Haguenau;48.8388;7.8213;Bas-Rhin
+Creil;49.2557;2.4841;Oise
+Villefranche-sur-Saône;45.9837;4.7260;Rhône
+Saint-Chamond;45.4687;4.5082;Loire
+Roanne;46.0443;4.0797;Loire
+Mâcon;46.3265;4.8083;Saône-et-Loire
+Auxerre;47.7939;3.5821;Yonne
+Schiltigheim;48.6118;7.7511;Bas-Rhin
+Marignane;43.4218;5.2178;Bouches-du-Rhône
+Romans-sur-Isère;45.0611;5.0477;Drôme
+Montluçon;46.3428;2.6080;Allier
+Nevers;46.9852;3.1598;Nièvre
+Lens;50.4395;2.8191;Pas-de-Calais
+Saint-Médard-en-Jalles;44.8861;-0.7823;Gironde
+Agen;44.2010;0.6302;Lot-et-Garonne
+Aix-les-Bains;45.6943;5.9035;Savoie
+Épinal;48.1637;6.4867;Vosges
+Saint-Laurent-du-Var;43.6865;7.1822;Alpes-Maritimes
+Bègles;44.8030;-0.5485;Gironde
+Vienne;45.5221;4.8803;Isère
+Carpentras;44.0629;5.0584;Vaucluse
+Mont-de-Marsan;43.8931;-0.5009;Landes
+Dreux;48.7482;1.3578;Eure-et-Loir
+Rillieux-la-Pape;45.8265;4.8950;Rhône
+Cambrai;50.1722;3.2413;Nord
+Châtellerault;46.8147;0.5583;Vienne
+Menton;43.7961;7.4980;Alpes-Maritimes
+Tournefeuille;43.5747;1.3338;Haute-Garonne
+Bourgoin-Jallieu;45.6025;5.2747;Isère
+Liévin;50.4231;2.7702;Pas-de-Calais
+Vandœuvre-lès-Nancy;48.6600;6.1603;Meurthe-et-Moselle
+Agde;43.3084;3.4838;Hérault
+Décines-Charpieu;45.7759;4.9589;Rhône
+Orange;44.1264;4.8031;Vaucluse
+Saint-Étienne-du-Rouvray;49.3833;1.0909;Seine-Maritime
+Vallauris;43.5787;7.0604;Alpes-Maritimes
+Périgueux;45.1939;0.7105;Dordogne
+Sotteville-lès-Rouen;49.4116;1.0944;Seine-Maritime
+Maubeuge;50.2834;3.9611;Nord
+Saint-Sébastien-sur-Loire;47.2065;-1.5023;Loire-Atlantique
+Orvault;47.2745;-1.6195;Loire-Atlantique
+Dieppe;49.9199;1.0838;Seine-Maritime
+Soissons;49.3766;3.3235;Aisne
+Illkirch-Graffenstaden;48.5220;7.7302;Bas-Rhin
+Blagnac;43.6410;1.3770;Haute-Garonne
+La Teste-de-Buch;44.5860;-1.1809;Gironde
+Bergerac;44.8519;0.4883;Dordogne
+Sens;48.1949;3.3039;Yonne
+Lambersart;50.6538;3.0248;Nord
+Armentières;50.6925;2.8787;Nord
+Gradignan;44.7681;-0.6163;Gironde
+Cenon;44.8552;-0.5223;Gironde
+Lunel;43.6780;4.1329;Hérault
+La Garde;43.1290;6.0162;Var
+Saumur;47.2645;-0.0837;Maine-et-Loire
+Vertou;47.1532;-1.4679;Loire-Atlantique
+Aurillac;44.9281;2.4416;Cantal
+Biarritz;43.4709;-1.5557;Pyrénées-Atlantiques
+Miramas;43.5841;5.0148;Bouches-du-Rhône
+Muret;43.4407;1.2987;Haute-Garonne
+Castelnau-le-Lez;43.6372;3.9113;Hérault
+Sèvremoine;47.0878;-1.0968;Maine-et-Loire
+Le Grand-Quevilly;49.4118;1.0416;Seine-Maritime
+Lormont;44.8749;-0.5176;Gironde
+Hénin-Beaumont;50.4189;2.9584;Pas-de-Calais
+Cavaillon;43.8485;5.0333;Vaucluse
+Alençon;48.4310;0.0923;Orne
+Saintes;45.7462;-0.6456;Charente-Maritime
+Vernon;49.0921;1.4827;Eure
+Béthune;50.5299;2.6438;Pas-de-Calais
+Vichy;46.1318;3.4254;Allier
+Le Bouscat;44.8650;-0.6033;Gironde
+Vierzon;47.2351;2.0776;Cher
+Libourne;44.9125;-0.2328;Gironde
+Eysines;44.8779;-0.6460;Gironde
+Montbéliard;47.5168;6.7834;Doubs
+Laon;49.5711;3.6130;Aisne
+Frontignan;43.4486;3.7493;Hérault
+Couëron;47.2391;-1.7472;Loire-Atlantique
+Beaupréau-en-Mauges;47.2028;-0.9844;Maine-et-Loire
+Rodez;44.3591;2.5699;Aveyron
+Dole;47.0739;5.5024;Jura
+La Valette-du-Var;43.1484;5.9893;Var
+Olivet;47.8559;1.8913;Loiret
+Hérouville-Saint-Clair;49.2042;-0.3324;Calvados
+Rochefort;45.9455;-0.9745;Charente-Maritime
+Lanester;47.7686;-3.3260;Morbihan
+Tassin-la-Demi-Lune;45.7637;4.7521;Rhône
+Saint-Jean-de-Braye;47.9216;1.9695;Loiret
+Challans;46.8330;-1.8422;Vendée
+Saint-Dizier;48.6319;4.9399;Haute-Marne
+Saint-Louis;47.5986;7.5430;Haut-Rhin
+Manosque;43.8293;5.7896;Alpes-de-Haute-Provence
+Loos;50.6078;3.0215;Nord
+Les Pennes-Mirabeau;43.4005;5.3222;Bouches-du-Rhône
+Oyonnax;46.2599;5.6517;Ain
+Auch;43.6602;0.5673;Gers
+Abbeville;50.1101;1.8319;Somme
+Villeneuve-sur-Lot;44.4183;0.7484;Lot-et-Garonne
+Le Petit-Quevilly;49.4238;1.0572;Seine-Maritime
+Épernay;49.0391;3.9282;Marne
+Gujan-Mestras;44.5758;-1.0813;Gironde
+Dax;43.7025;-1.0637;Landes
+Millau;44.0982;3.1176;Aveyron
+Fontaine;45.1940;5.6763;Isère
+Chemillé-en-Anjou;47.2211;-0.6964;Maine-et-Loire
+Hazebrouck;50.7254;2.5357;Nord
+Nogent-sur-Oise;49.2764;2.4644;Oise
+Voiron;45.3805;5.5869;Isère
+Fleury-les-Aubrais;47.9449;1.9223;Loiret
+La Madeleine;50.6541;3.0699;Nord
+Montigny-lès-Metz;49.0966;6.1548;Moselle
+Sainte-Foy-lès-Lyon;45.7362;4.7926;Rhône
+Mandelieu-la-Napoule;43.5334;6.9180;Alpes-Maritimes
+Gardanne;43.4585;5.4857;Bouches-du-Rhône
+Allauch;43.3522;5.5103;Bouches-du-Rhône
+Bruay-la-Buissière;50.4891;2.5505;Pas-de-Calais
+Givors;45.5845;4.7561;Rhône
+Saint-Genis-Laval;45.6922;4.7929;Rhône
+Montaigu-Vendée;46.9741;-1.2923;Vendée
+Mons-en-Barœul;50.6436;3.1091;Nord
+Plaisance-du-Touch;43.5626;1.2833;Haute-Garonne
+Carquefou;47.2968;-1.4687;Loire-Atlantique
+Concarneau;47.8977;-3.8993;Finistère
+Chaumont;48.0965;5.1566;Haute-Marne
+Lingolsheim;48.5543;7.6837;Bas-Rhin
+Coudekerque-Branche;51.0183;2.3986;Nord
+Wasquehal;50.6726;3.1296;Nord
+Halluin;50.7759;3.1257;Nord
+La Chapelle-sur-Erdre;47.3041;-1.5621;Loire-Atlantique
+Denain;50.3290;3.3922;Nord
+Cugnaux;43.5446;1.3432;Haute-Garonne
+Croix;50.6754;3.1550;Nord
+Bouguenais;47.1710;-1.6181;Loire-Atlantique
+Le Creusot;46.8065;4.4257;Saône-et-Loire
+Forbach;49.1916;6.8985;Moselle
+Beaune;47.0272;4.8421;Côte-d'Or
+Lannion;48.7454;-3.4697;Côtes-d'Armor
+Fougères;48.3512;-1.1953;Ille-et-Vilaine
+L'Isle-sur-la-Sorgue;43.9191;5.0588;Vaucluse
+Grande-Synthe;51.0157;2.2938;Nord
+Mont-Saint-Aignan;49.4673;1.0806;Seine-Maritime
+Sarreguemines;49.1060;7.0709;Moselle
+Cahors;44.4565;1.4390;Lot
+Bruges;44.8893;-0.6029;Gironde

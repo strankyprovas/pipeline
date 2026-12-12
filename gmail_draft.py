@@ -85,8 +85,9 @@ def build_draft_message(to_email, subject, body_plain, body_html, market="cz"):
     # skončí jako mojibake. formataddr + Header to udělá správně.
     msg["From"] = formataddr((str(Header(SENDER_NAME, "utf-8")), SENDER_EMAIL))
     msg["Subject"] = subject
-    if market == "sk":
-        msg[MARKET_HEADER] = "sk"
+    if market in ("sk", "fr"):
+        # Francie stejně jako Slovensko: hlavička trhu, žádné české Reply-To.
+        msg[MARKET_HEADER] = market
     elif REPLY_TO:
         msg["Reply-To"] = REPLY_TO
 

@@ -54,6 +54,10 @@ INDUSTRY_TEMPLATES = {
     # 7. 12. 2026: další slovenské obory (překlad masaze-retro a kvetinarstvi).
     "masaze_sk": "masaze_sk.html",
     "kvetinarstvi_sk": "kvetinarstvi_sk.html",
+    # 12. 12. 2026: Francie — francouzské překlady (elektrikari, kvetinarstvi_sk, masaze_sk).
+    "elektrikar_fr": "elektrikar_fr.html",
+    "kvetinarstvi_fr": "kvetinarstvi_fr.html",
+    "masaze_fr": "masaze_fr.html",
 }
 
 # A/B test šablon pro masáže (14. 9. 2026). Tři varianty; kterou kontakt
@@ -191,7 +195,16 @@ def generate_demo(restaurant_data, template_path=None):
     else:
         maps_embed = f"https://maps.google.com/maps?q={quote_plus(address)}&output=embed"
 
-    _sk = market_of(industry_key) == "sk"
+    _trh = market_of(industry_key)
+    _sk = _trh == "sk"
+    # Zástupné údaje, když podnik telefon/e-mail nemá (podle trhu).
+    if _trh == "fr":
+        _tel_vychozi, _mail_vychozi = "01 23 45 67 89", "contact@votre-site.fr"
+    elif _sk:
+        _tel_vychozi = "+421 900 000 000"
+        _mail_vychozi = "info@vasaprax.sk" if industry_key == "psycholog_sk" else "info@vasweb.sk"
+    else:
+        _tel_vychozi, _mail_vychozi = "+420 000 000 000", "info@restaurace.cz"
 
     # POZOR: delší/konkrétnější klíče musí být před kratšími (ABOUT_SHORT před ABOUT atd.)
     replacements = [
@@ -205,8 +218,8 @@ def generate_demo(restaurant_data, template_path=None):
         ("RESTAURANT_NAME",          name),
         ("RESTAURANT_TAGLINE",       tagline),
         ("RESTAURANT_SUBTITLE",      subtitle),
-        ("RESTAURANT_PHONE",         phone or ("+421 900 000 000" if _sk else "+420 000 000 000")),
-        ("RESTAURANT_EMAIL",         email or (("info@vasaprax.sk" if industry_key == "psycholog_sk" else "info@vasweb.sk") if _sk else "info@restaurace.cz")),
+        ("RESTAURANT_PHONE",         phone or _tel_vychozi),
+        ("RESTAURANT_EMAIL",         email or _mail_vychozi),
         ("RESTAURANT_RATING",        str(rating)),
         ("RESTAURANT_REVIEWS",       str(int(reviews))),
         ("PHOTO_1",                  photo1),
@@ -247,7 +260,13 @@ def save_demo(restaurant_data, demos_dir):
     demo_dir = os.path.join(demos_dir, slug)
     os.makedirs(demo_dir, exist_ok=True)
 
-    html = pridej_beacon(generate_demo(restaurant_data), slug)
+    html = generate_demo(restaurant_data)
+    # Francie: beacon návštěv se do ukázek NEVKLÁDÁ. Zapisuje, který podnik si
+    # ukázku otevřel, a to je sledování, ke kterému francouzská pravidla (CNIL)
+    # chtějí souhlas. Navíc by se stejně nevyužil: připomínky podle návštěv
+    # (visit_followup.py) jsou jen česky.
+    if market_of(restaurant_data.get("industry", "")) != "fr":
+        html = pridej_beacon(html, slug)
     index_path = os.path.join(demo_dir, "index.html")
     with open(index_path, "w", encoding="utf-8") as f:
         f.write(html)

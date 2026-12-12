@@ -46,7 +46,7 @@ SPATNE_WEBY = ("bez_webu", "spatny_web")
 
 def varianta_asistenta(industry: str) -> str:
     """'asistent-ubyt' / 'asistent-eshop', nebo "" když obor asistenta nemá."""
-    if market_of(industry) == "sk":
+    if market_of(industry) != "cz":   # Slovensko i Francie: asistent neexistuje
         return ""
     return ASISTENT_VARIANTY.get(str(industry or "").strip().lower(), "")
 
@@ -66,7 +66,7 @@ def vyber_kampan(industry: str, category: str, email: str = "") -> str:
     category = str(category or "").strip().lower()
     if category == "zavreno":
         return ""
-    if jen_asistent(industry) and market_of(industry) != "sk":
+    if jen_asistent(industry) and market_of(industry) == "cz":
         return "asistent"
     if category in SPATNE_WEBY:
         return "web"

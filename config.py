@@ -46,6 +46,17 @@ SK_SENDER_COMPANY = "StránkyPreVás"
 SK_SENDER_WEBSITE = "https://strankyprevas.sk"
 MARKET_HEADER = "X-SPV-Market"
 
+# ── Francie (připravená větev od 12/2026, výchozí stav VYPNUTO) ───────────────
+# Francouzské drafty nesou hlavičku X-SPV-Market: fr a send_drafts.py je posílá
+# VÝHRADNĚ přes tuhle schránku (env M365_FR_USER / M365_FR_PASSWORD) a jen když
+# je FR_ENABLED=true. Nikdy nejdou přes českou rotaci ani přes slovenský účet
+# a česká ani slovenská pošta nikdy nejde přes francouzský účet.
+FR_SENDER_EMAIL = "contact@sitespourvous.fr"
+FR_SENDER_COMPANY = "Sites Pour Vous"
+FR_SENDER_WEBSITE = "https://sitespourvous.fr"
+# Kdo za značkou stojí (povinná identifikace odesílatele obchodního sdělení).
+FR_SENDER_LEGAL = "StránkyProVás, République tchèque, IČO 23572400"
+
 PIXEL_BASE_URL = "https://script.google.com/macros/s/AKfycbygnUk6Q7Z3EzWA-rNXFUyzNxgeLWeDEZ41z7QMHqEuFhFOGVVM9xf71tTBAqdKBNSk/exec"
 
 # Podniky pro které již web od StránkyProVás existuje – NESMÍ dostat outreach email
@@ -148,4 +159,16 @@ INDUSTRY_NAME_BLOCK = {
     "psycholog_sk": ("photo", "foto", "autoservis", "pneu", "tattoo"),
     "masaze_sk": ("photo", "foto", "autoservis", "pneu", "tattoo", "autoškola"),
     "kvetinarstvi_sk": ("photo", "foto", "autoservis", "pneu", "tattoo"),
+    # Francie: sítě a řetězce (o webu nerozhoduje prodejna) a u masáží podniky,
+    # kterým nabídka „massage bien-être“ nepatří.
+    "kvetinarstvi_fr": ("monceau fleurs", "interflora", "au nom de la rose",
+                        "carrément fleurs", "carrement fleurs", "le jardin des fleurs",
+                        "rapid'flore", "rapid flore", "oya fleurs", "coeur de fleurs",
+                        "cœur de fleurs", "truffaut", "jardiland", "gamm vert", "botanic",
+                        "villaverde", "leclerc", "carrefour", "auchan", "intermarché",
+                        "intermarche", "pompes funèbres", "pompes funebres"),
+    "masaze_fr": ("érotique", "erotique", "naturiste", "tantri", "body body",
+                  "sauna club", "kiné", "kine", "ostéo", "osteo", "hôtel", "hotel"),
+    "elektrikar_fr": ("eiffage", "vinci", "spie ", "cegelec", "equans", "ineo",
+                      "bouygues", "engie", "enedis", "snef", "citeos"),
 }

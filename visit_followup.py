@@ -123,6 +123,9 @@ def main():
             # Připomínka je jen česky a z české adresy → slovenské kontakty zatím ne.
             sk_vynechano += 1
             continue
+        if market_of(r.get("Odvětví") or "") == "fr":
+            # Francouzské kontakty stejně (ukázky navíc beacon návštěv nemají).
+            continue
         stav = (r.get("Stav") or "").strip()
         if stav not in ("osloveno", "follow_up_odesl"):
             continue

@@ -13,6 +13,10 @@ on:
         description: 'Jen slovenská schránka info@strankyprevas.sk'
         type: boolean
         default: false
+      jen_fr:
+        description: 'Jen francouzská schránka (Sites Pour Vous)'
+        type: boolean
+        default: false
 
 concurrency:
   group: test-dorucitelnosti
@@ -37,8 +41,14 @@ jobs:
           M365_SK_USER: info@strankyprevas.sk
           M365_SK_PASSWORD: ${{ secrets.M365_SK_PASSWORD }}
           JEN_SK: ${{ github.event.inputs.jen_sk }}
+          # Francie: vlastní schránka, heslo v secretu M365_FR_PASSWORD.
+          M365_FR_USER: contact@sitespourvous.fr
+          M365_FR_PASSWORD: ${{ secrets.M365_FR_PASSWORD }}
+          JEN_FR: ${{ github.event.inputs.jen_fr }}
         run: |
-          if [ "$JEN_SK" = "true" ]; then
+          if [ "$JEN_FR" = "true" ]; then
+            python3 test_dorucitelnosti.py --komu "$KOMU" --jen-fr
+          elif [ "$JEN_SK" = "true" ]; then
             python3 test_dorucitelnosti.py --komu "$KOMU" --jen-sk
           else
             python3 test_dorucitelnosti.py --komu "$KOMU"

@@ -275,7 +275,13 @@ def _bez_slovenskych(records: list, co: str = "připomínky") -> list:
     vynechano = len(records) - len(ceske)
     if vynechano:
         print(f"   🇸🇰 Slovenských kontaktů vynecháno z výběru ({co}): {vynechano}")
-    return ceske
+    # Francouzské kontakty (Odvětví končí na _fr) stejně: česká připomínka
+    # z české adresy jim nesmí přijít nikdy. Francouzské připomínky posílá
+    # zvlášť followups_fr.py z francouzské schránky.
+    bez_fr = [r for r in ceske if market_of(r.get("Odvětví", "")) != "fr"]
+    if len(bez_fr) != len(ceske):
+        print(f"   🇫🇷 Francouzských kontaktů vynecháno z českého výběru ({co}): {len(ceske) - len(bez_fr)}")
+    return bez_fr
 
 
 def get_followup_candidates(sheet, days: int = 5, max_days: int = 30) -> list[dict]:
@@ -747,6 +753,9 @@ if __name__ == "__main__":
                         help="Max. počet posledních zpráv za běh (default: 10, 0 = vypnuto)")
     parser.add_argument("--delay", type=int, default=30,
                         help="Prodleva mezi emaily v sekundách při --send (default: 30)")
+    parser.add_argument("--fr-limit", type=int, default=5,
+                        help="Max. francouzských připomínek každého druhu za běh "
+                             "(default: 5; jen při FR_ENABLED a FR_FOLLOWUPS_ENABLED = true)")
     args = parser.parse_args()
 
     print("📊 Připojuji Google Sheet...")
@@ -875,3 +884,13 @@ if __name__ == "__main__":
                     except Exception as e:
                         print(f"  ⚠️  Chyba pro {c2['name']}: {e}")
 
+    # ---------- Francie: vlastní připomínky z francouzské schránky ----------
+    # Bez FR_ENABLED=true a FR_FOLLOWUPS_ENABLED=true se nestane vůbec nic
+    # (viz followups_fr.py, proč mají připomínky vlastní přepínač).
+    try:
+        from followups_fr import followupy_zapnute, spust as _fr_pripominky
+        if followupy_zapnute():
+            _fr_pripominky(sheet, _records(sheet), send=args.send,
+                           limit=args.fr_limit, delay=max(args.delay, 45))
+    except Exception as e:
+        print(f"  ⚠️  Francouzské připomínky selhaly: {e}")
