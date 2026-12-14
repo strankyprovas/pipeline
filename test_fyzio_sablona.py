@@ -34,6 +34,11 @@ ok(znacky(html) <= znacky(masaze), f"neznámé zástupné značky: {znacky(html)
 url, popis = email_template.SUBPAGE_BY_INDUSTRY["fyzioterapie"]
 ok("masaze" not in url and "masáž" not in popis, f"mail fyzioterapeutům odkazuje na masáže: {url} / {popis}")
 
+import main
+ok(main.INDUSTRY_PAGES_URL["fyzioterapie"].endswith("/fyzioterapie"), "adresa ukázek fyzioterapie nevede do vlastního repozitáře")
+wf = open(os.path.join(BASE, ".github", "workflows", "daily_pipeline.yml"), encoding="utf-8").read()
+ok("'fyzioterapie': ('fyzioterapie'," in wf, "workflow klonuje pro fyzioterapii jiný repozitář")
+
 if chyby:
     print("CHYBY:")
     for c in chyby:

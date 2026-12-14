@@ -286,7 +286,7 @@ jobs:
             'masaze':       ('masaze',       'demos-masaze'),
             'zubni':        ('zubni',        'demos-zubni'),
             'psycholog':    ('psycholog',    'demos-psycholog'),
-            'fyzioterapie': ('masaze',       'demos-fyzioterapie'),
+            'fyzioterapie': ('fyzioterapie', 'demos-fyzioterapie'),
             'elektrikari':  ('elektrikari',  'demos-elektrikari'),
             'logoped':      ('psycholog',    'demos-logoped'),
             'vyziva':       ('psycholog',    'demos-vyziva'),

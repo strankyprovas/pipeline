@@ -80,7 +80,7 @@ INDUSTRY_DEMOS_DIR = {
     "masaze":      os.path.join(BASE_DIR, "demos-masaze"),
     "zubni":       os.path.join(BASE_DIR, "demos-zubni"),
     "psycholog":   os.path.join(BASE_DIR, "demos-psycholog"),
-    # fyzioterapie sdili repo s masazemi (sablona i fotky), vlastni lokalni dir
+    # fyzioterapie: vlastni repo strankyprovas/fyzioterapie (od 14. 12. 2026)
     "fyzioterapie": os.path.join(BASE_DIR, "demos-fyzioterapie"),
     "elektrikari":  os.path.join(BASE_DIR, "demos-elektrikari"),
     # 15. 10. 2026: logoped/vyziva/kouc sdili repo psycholog, veterinar vlastni
@@ -112,7 +112,8 @@ INDUSTRY_PAGES_URL = {
     "masaze":      "https://strankyprovas.github.io/masaze",
     "zubni":       "https://strankyprovas.github.io/zubni",
     "psycholog":   "https://strankyprovas.github.io/psycholog",
-    "fyzioterapie": "https://strankyprovas.github.io/masaze",
+    # 14. 12. 2026: vlastní repo strankyprovas/fyzioterapie (dřív /masaze/ v adrese)
+    "fyzioterapie": "https://strankyprovas.github.io/fyzioterapie",
     "elektrikari":  "https://strankyprovas.github.io/elektrikari",
     "logoped":   "https://strankyprovas.github.io/psycholog",
     "vyziva":    "https://strankyprovas.github.io/psycholog",
