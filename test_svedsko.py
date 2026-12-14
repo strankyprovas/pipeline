@@ -572,8 +572,8 @@ def t_hledani():
     mesta = mesta_se.load_cities_se()
     ok(150 <= len(mesta) <= 300, f"švédských měst má být 150–300, je {len(mesta)}")
     ok(len(set(mesta)) == len(mesta), "švédská města obsahují duplicity")
-    ok(not any(m in mesta for m in ("Stockholm", "Göteborg", "Malmö")), "tři velkoměsta v seznamu být nemají")
-    ok(mesta[0] == "Uppsala" and all(m in mesta for m in ("Västerås", "Örebro", "Jönköping", "Umeå", "Ängelholm", "Åmål")),
+    ok(all(m in mesta for m in ("Stockholm", "Göteborg", "Malmö")), "tři velkoměsta v seznamu být mají")
+    ok(mesta[:4] == ["Stockholm", "Göteborg", "Malmö", "Uppsala"] and all(m in mesta for m in ("Västerås", "Örebro", "Jönköping", "Umeå", "Ängelholm", "Åmål")),
        "pořadí a diakritika (å/ä/ö)")
     ok(not any(re.search(r"[^A-Za-zÅÄÖåäöé \-]", m) for m in mesta), "podezřelé znaky v názvech měst")
     info = mesta_se.nacti_mesta()

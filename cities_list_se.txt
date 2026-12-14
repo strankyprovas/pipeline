@@ -1,8 +1,8 @@
 # Švédská města pro obory *_se (run_all_cities.py), největší první.
-# Střední a menší města: tätorter zhruba od 5 000 do 170 000 obyvatel. Stejná
-# logika jako u Francie: BEZ tří velkoměst (Stockholm, Göteborg, Malmö) a bez
-# předměstí, která s nimi srostla; samostatné tätorter v jejich okolí (Södertälje,
-# Märsta, Kungälv, Lerum, Lomma…) v seznamu jsou.
+# Na začátku tři velkoměsta (Stockholm, Göteborg, Malmö; přidána 14. 12. 2026 na
+# pokyn Matyáše), pak tätorter zhruba od 5 000 do 170 000 obyvatel. Předměstí
+# srostlá s velkoměsty v seznamu nejsou; samostatné tätorter v jejich okolí
+# (Södertälje, Märsta, Kungälv, Lerum, Lomma…) ano.
 # Formát řádku:  Město;zeměpisná šířka;zeměpisná délka;län
 # Souřadnice středu města slouží hledání v okolí (OSM výřez ±7 km, mesta_se.py),
 # takže se neptáme Nominatimu: ten by pro název města často vrátil celou kommun.
@@ -11,6 +11,9 @@
 # ne stažené z úředního zdroje. Před zapnutím SE_ENABLED je stojí za to namátkou
 # ověřit; řádek bez souřadnic (jen název) se bere také a dohledá se přes Nominatim.
 # Pozici v seznamu drží state/<obor>.txt.
+Stockholm;59.3293;18.0686;Stockholms län
+Göteborg;57.7089;11.9746;Västra Götalands län
+Malmö;55.6050;13.0038;Skåne län
 Uppsala;59.8586;17.6389;Uppsala län
 Västerås;59.6099;16.5448;Västmanlands län
 Örebro;59.2753;15.2134;Örebro län
