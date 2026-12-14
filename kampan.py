@@ -46,7 +46,7 @@ SPATNE_WEBY = ("bez_webu", "spatny_web")
 
 def varianta_asistenta(industry: str) -> str:
     """'asistent-ubyt' / 'asistent-eshop', nebo "" když obor asistenta nemá."""
-    if market_of(industry) != "cz":   # Slovensko i Francie: asistent neexistuje
+    if market_of(industry) != "cz":   # Slovensko, Francie i Švédsko: asistent neexistuje
         return ""
     return ASISTENT_VARIANTY.get(str(industry or "").strip().lower(), "")
 

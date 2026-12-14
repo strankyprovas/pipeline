@@ -58,6 +58,11 @@ def analyze_technical(url):
         "cessation d'activité", "cessation d’activité", "activité arrêtée",
         "nous avons cessé notre activité", "j'ai cessé mon activité",
         "ne prends plus de nouveaux clients", "ne prenons plus de nouveaux clients",
+        # švédsky (14. 12. 2026, větev Švédsko)
+        "verksamheten har upphört", "verksamheten är nedlagd", "verksamheten är avslutad",
+        "vi har stängt för gott", "butiken har stängt för gott", "stängt för gott",
+        "permanent stängt", "har lagt ner verksamheten", "företaget är avvecklat",
+        "tar inte emot nya kunder", "tar inte emot nya klienter",
     )
     page_text = " ".join(soup.get_text(" ").lower().split())
     for _ph in _CLOSED_PHRASES:

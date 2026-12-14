@@ -18,6 +18,8 @@ def _nominatim_params(city: str, market: str = "cz") -> dict:
         return {"q": f"{city}, Slovakia", "countrycodes": "sk", "format": "json", "limit": 1}
     if market == "fr":
         return {"q": f"{city}, France", "countrycodes": "fr", "format": "json", "limit": 1}
+    if market == "se":
+        return {"q": f"{city}, Sverige", "countrycodes": "se", "format": "json", "limit": 1}
     return {"q": f"{city}, Czech Republic", "format": "json", "limit": 1}
 
 
@@ -30,6 +32,18 @@ def _get_city_bbox(city: str, market: str = "cz") -> tuple[float, float, float, 
         try:
             from katalog_fr import bbox_mesta
             _bb = bbox_mesta(city)
+            if _bb:
+                return _bb
+        except Exception as e:
+            print(f"  ⚠️  Výřez města '{city}' ze seznamu se nepodařil: {e}")
+    if market == "se":
+        # Švédsko stejně: střed města je v cities_list_se.txt (mesta_se.py).
+        # Nominatim by pro název města často vrátil celou kommun (v Norrlandu
+        # tisíce km²) a dotaz na Overpass by byl zbytečně obří. Dotaz níž je
+        # záloha pro město mimo seznam (ruční spuštění), omezená na Švédsko.
+        try:
+            from mesta_se import bbox_mesta as _bbox_se
+            _bb = _bbox_se(city)
             if _bb:
                 return _bb
         except Exception as e:
@@ -139,7 +153,7 @@ out body center {limit};
             addr_parts.append(f"{postcode} {city_tag}")
         elif city_tag:
             addr_parts.append(city_tag)
-        addr_parts.append({"sk": "Slovensko", "fr": "France"}.get(market, "Česká republika"))
+        addr_parts.append({"sk": "Slovensko", "fr": "France", "se": "Sverige"}.get(market, "Česká republika"))
         address = ", ".join(filter(None, addr_parts))
 
         # Telefon
@@ -172,8 +186,9 @@ out body center {limit};
             "lon": lon,
             "city_real": city_tag or city,
         })
-        if market == "fr" and contact_email:
-            # Francouzský mail uvádí, odkud adresu máme (email_template.fr_mentions).
+        if market in ("fr", "se") and contact_email:
+            # Francouzský i švédský mail uvádí, odkud adresu máme
+            # (email_template.fr_mentions / se_uppgifter).
             results[-1]["contact_source"] = "osm"
 
         if len(results) >= num_results:
@@ -210,6 +225,10 @@ STOCK_PHOTOS_ALIAS = {
     "elektrikar_fr": "elektrikari",
     "kvetinarstvi_fr": "kvetinarstvi",
     "masaze_fr": "masaze",
+    # Švédsko: totéž.
+    "elektrikar_se": "elektrikari",
+    "kvetinarstvi_se": "kvetinarstvi",
+    "masaze_se": "masaze",
 }
 
 
@@ -492,6 +511,9 @@ def _find_contact_urls(html: str, base_url: str, website_domain: str, market: st
     if market == "fr":
         # Francouzské weby: kontakt a povinné „mentions légales“ (bývá tam e-mail).
         standard_paths = ["/contact", "/mentions-legales", "/nous-contacter"]
+    if market == "se":
+        # Švédské weby: „Kontakt“ / „Kontakta oss“ / „Om oss“.
+        standard_paths = ["/kontakt", "/kontakta-oss", "/om-oss"]
     base = base_url.rstrip("/")
     candidates = [base + path for path in standard_paths]
 
@@ -524,7 +546,8 @@ def scrape_email_from_website(url: str, market: str = "cz") -> str:
     """
     Vybere nejlepší kontaktní email z webu pomocí scoringu.
     Prochází homepage + až 3 kontaktní podstránky.
-    market="fr": zkouší francouzské kontaktní cesty; výchozí chování se nemění.
+    market="fr" / "se": zkouší francouzské / švédské kontaktní cesty; výchozí
+    chování se nemění.
     """
     if not url:
         return ""
@@ -729,6 +752,10 @@ def discover_website_detail(name: str, city: str = "", fb_url: str = "", phone: 
         # Vyhledávače i Facebook roboty blokují a obcházet je nechceme. Mail
         # pro „bez webu“ proto říká jen „nenašel jsem“ a rovnou se omlouvá pro
         # případ, že web existuje (email_template.generate_email_fr).
+        return "", "nenalezeno"
+    if market == "se":
+        # Švédsko stejně jako Francie: web se mimo OSM / doménu e-mailu
+        # NEDOHLEDÁVÁ (email_template.generate_email_se se pro jistotu omlouvá).
         return "", "nenalezeno"
 
     kandidati = []
