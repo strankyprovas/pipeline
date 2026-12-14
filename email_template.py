@@ -80,7 +80,8 @@ SUBPAGE_BY_INDUSTRY = {
     "restaurace": ("https://strankyprovas.cz/restaurace/", "restaurace a kavárny"),
     "kavarna":    ("https://strankyprovas.cz/restaurace/", "kavárny a restaurace"),
     "masaze":     ("https://strankyprovas.cz/masaze/",     "masáže a terapie"),
-    "fyzioterapie": ("https://strankyprovas.cz/masaze/",   "masáže a terapie"),
+    # 14. 12. 2026: fyzioterapeutům neposílat odkaz „pro masáže“.
+    "fyzioterapie": ("https://strankyprovas.cz/terapeuti/", "terapeuty a fyzioterapeuty"),
     "psycholog":  ("https://strankyprovas.cz/terapeuti/",  "psychology a terapeuty"),
     "penzion":    ("https://strankyprovas.cz/penziony/",   "penziony a ubytování"),
     "pekarna":    ("https://strankyprovas.cz/restaurace/",  "kavárny a cukrárny"),
