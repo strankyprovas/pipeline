@@ -38,9 +38,11 @@ INDUSTRY_TEMPLATES = {
     "autoservis":   "autoservis.html",
     "masaze":       "masaze.html",
     "psycholog":    "psycholog.html",
-    # 24. 9. 2026: fyzioterapie — pribuzny obor masazi (odezva 1,1 %),
-    # sablona i stock fotky se sdili s masazemi.
-    "fyzioterapie": "masaze.html",
+    # 24. 9. 2026: fyzioterapie — pribuzny obor masazi (odezva 1,1 %).
+    # 14. 12. 2026: vlastni sablona. Do te doby jela na masaze.html a
+    # fyzioterapeut v ukazce videl lavove kameny a „zkusene maserky“
+    # (stiznost Mon Fyzio). Vzhled je stejny, texty a cenik fyzioterapeuticke.
+    "fyzioterapie": "fyzioterapie.html",
     # 1. 10. 2026: elektrikari — prvni remeslo na test (sablona odvozena z autoservisu).
     "elektrikari": "elektrikari.html",
     # 15. 10. 2026: nove obory — logoped/vyziva/kouc jedou na sablone psychologa,
