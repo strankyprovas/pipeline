@@ -240,6 +240,16 @@ jobs:
           # Prázdné = bez Reply-To, odpovědi chodí na francouzskou schránku
           # (stejně jako u Slovenska).
           M365_FR_REPLY_TO: ''
+          # 14. 12. 2026: ŠVÉDSKO (připraveno, výchozí stav VYPNUTO). Drafty
+          # s hlavičkou X-SPV-Market: se jdou JEN přes tuhle schránku a JEN když
+          # je repo proměnná SE_ENABLED=true a existuje secret M365_SE_PASSWORD.
+          # Jinak zůstanou ležet v konceptech, nic se nemaže a nic neodejde
+          # jinudy. České, slovenské ani francouzské pošty se to netýká.
+          SE_ENABLED: ${{ vars.SE_ENABLED }}
+          M365_SE_USER: kontakt@hemsidorfordig.se
+          M365_SE_PASSWORD: ${{ secrets.M365_SE_PASSWORD }}
+          # Prázdné = bez Reply-To, odpovědi chodí na švédskou schránku.
+          M365_SE_REPLY_TO: ''
         run: |
           set -euo pipefail
           # Takt ~1 mail/min (--delay 60, rozptyl ±25 % = 45–75 s).
@@ -249,7 +259,8 @@ jobs:
           # --sk-daily-cap: vlastní denní strop slovenských mailů (zahřívání
           # nové schránky); do českého --daily-cap se nepočítají a naopak.
           # --fr-daily-cap: totéž pro francouzské maily (platí jen při FR_ENABLED=true).
-          FLAGS="--delay 60 --jitter 0.25 --skip-no-mx --limit $LIMIT --daily-cap 110 --sk-daily-cap 10 --fr-daily-cap 10"
+          # --se-daily-cap: totéž pro švédské maily (platí jen při SE_ENABLED=true).
+          FLAGS="--delay 60 --jitter 0.25 --skip-no-mx --limit $LIMIT --daily-cap 110 --sk-daily-cap 10 --fr-daily-cap 10 --se-daily-cap 10"
           if [ "$DRY" = "true" ]; then
             FLAGS="$FLAGS --dry-run"
           fi

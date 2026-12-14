@@ -1,0 +1,219 @@
+# Švédská města pro obory *_se (run_all_cities.py), největší první.
+# Střední a menší města: tätorter zhruba od 5 000 do 170 000 obyvatel. Stejná
+# logika jako u Francie: BEZ tří velkoměst (Stockholm, Göteborg, Malmö) a bez
+# předměstí, která s nimi srostla; samostatné tätorter v jejich okolí (Södertälje,
+# Märsta, Kungälv, Lerum, Lomma…) v seznamu jsou.
+# Formát řádku:  Město;zeměpisná šířka;zeměpisná délka;län
+# Souřadnice středu města slouží hledání v okolí (OSM výřez ±7 km, mesta_se.py),
+# takže se neptáme Nominatimu: ten by pro název města často vrátil celou kommun.
+# ⚠️ Souřadnice i pořadí podle velikosti jsou zapsané ručně (stav 14. 12. 2026,
+# přibližný střed města, pořadí podle počtu obyvatel tätortu SCB 2020 zaokrouhleně),
+# ne stažené z úředního zdroje. Před zapnutím SE_ENABLED je stojí za to namátkou
+# ověřit; řádek bez souřadnic (jen název) se bere také a dohledá se přes Nominatim.
+# Pozici v seznamu drží state/<obor>.txt.
+Uppsala;59.8586;17.6389;Uppsala län
+Västerås;59.6099;16.5448;Västmanlands län
+Örebro;59.2753;15.2134;Örebro län
+Linköping;58.4108;15.6214;Östergötlands län
+Helsingborg;56.0465;12.6945;Skåne län
+Jönköping;57.7826;14.1618;Jönköpings län
+Norrköping;58.5877;16.1924;Östergötlands län
+Lund;55.7047;13.1910;Skåne län
+Umeå;63.8258;20.2630;Västerbottens län
+Gävle;60.6749;17.1413;Gävleborgs län
+Borås;57.7210;12.9401;Västra Götalands län
+Södertälje;59.1955;17.6253;Stockholms län
+Eskilstuna;59.3666;16.5077;Södermanlands län
+Halmstad;56.6745;12.8578;Hallands län
+Växjö;56.8777;14.8091;Kronobergs län
+Karlstad;59.3793;13.5036;Värmlands län
+Sundsvall;62.3908;17.3069;Västernorrlands län
+Östersund;63.1792;14.6357;Jämtlands län
+Trollhättan;58.2837;12.2886;Västra Götalands län
+Luleå;65.5848;22.1547;Norrbottens län
+Kalmar;56.6634;16.3568;Kalmar län
+Kristianstad;56.0294;14.1567;Skåne län
+Falun;60.6065;15.6355;Dalarnas län
+Skövde;58.3912;13.8451;Västra Götalands län
+Karlskrona;56.1612;15.5869;Blekinge län
+Skellefteå;64.7507;20.9528;Västerbottens län
+Uddevalla;58.3498;11.9356;Västra Götalands län
+Varberg;57.1056;12.2508;Hallands län
+Örnsköldsvik;63.2909;18.7153;Västernorrlands län
+Landskrona;55.8708;12.8302;Skåne län
+Nyköping;58.7530;17.0086;Södermanlands län
+Motala;58.5371;15.0365;Östergötlands län
+Borlänge;60.4858;15.4371;Dalarnas län
+Trelleborg;55.3751;13.1569;Skåne län
+Ängelholm;56.2428;12.8622;Skåne län
+Karlskoga;59.3267;14.5239;Örebro län
+Lidköping;58.5052;13.1577;Västra Götalands län
+Alingsås;57.9303;12.5334;Västra Götalands län
+Märsta;59.6216;17.8548;Stockholms län
+Sandviken;60.6216;16.7755;Gävleborgs län
+Piteå;65.3172;21.4794;Norrbottens län
+Enköping;59.6361;17.0777;Uppsala län
+Visby;57.6348;18.2948;Gotlands län
+Kungälv;57.8706;11.9805;Västra Götalands län
+Vänersborg;58.3807;12.3234;Västra Götalands län
+Katrineholm;58.9959;16.2072;Södermanlands län
+Kungsbacka;57.4872;12.0761;Hallands län
+Åkersberga;59.4794;18.2997;Stockholms län
+Västervik;57.7584;16.6373;Kalmar län
+Falkenberg;56.9055;12.4912;Hallands län
+Norrtälje;59.7580;18.7050;Stockholms län
+Ystad;55.4295;13.8204;Skåne län
+Karlshamn;56.1706;14.8619;Blekinge län
+Hässleholm;56.1589;13.7668;Skåne län
+Värnamo;57.1860;14.0400;Jönköpings län
+Eslöv;55.8392;13.3039;Skåne län
+Köping;59.5140;15.9926;Västmanlands län
+Oskarshamn;57.2646;16.4484;Kalmar län
+Härnösand;62.6323;17.9379;Västernorrlands län
+Nässjö;57.6530;14.6968;Jönköpings län
+Vallentuna;59.5344;18.0776;Stockholms län
+Kiruna;67.8558;20.2253;Norrbottens län
+Boden;65.8252;21.6886;Norrbottens län
+Kristinehamn;59.3098;14.1081;Värmlands län
+Falköping;58.1735;13.5530;Västra Götalands län
+Mariestad;58.7097;13.8237;Västra Götalands län
+Lerum;57.7705;12.2690;Västra Götalands län
+Mölnlycke;57.6590;12.1170;Västra Götalands län
+Hudiksvall;61.7290;17.1036;Gävleborgs län
+Ljungby;56.8332;13.9410;Kronobergs län
+Höganäs;56.1997;12.5577;Skåne län
+Staffanstorp;55.6429;13.2063;Skåne län
+Tranås;58.0372;14.9782;Jönköpings län
+Nynäshamn;58.9034;17.9479;Stockholms län
+Strängnäs;59.3774;17.0312;Södermanlands län
+Ludvika;60.1496;15.1878;Dalarnas län
+Arvika;59.6553;12.5852;Värmlands län
+Mjölby;58.3259;15.1236;Östergötlands län
+Kumla;59.1277;15.1434;Örebro län
+Bålsta;59.5672;17.5278;Uppsala län
+Avesta;60.1455;16.1679;Dalarnas län
+Finspång;58.7058;15.7674;Östergötlands län
+Vetlanda;57.4275;15.0853;Jönköpings län
+Bollnäs;61.3482;16.3946;Gävleborgs län
+Ronneby;56.2094;15.2760;Blekinge län
+Sala;59.9199;16.6066;Västmanlands län
+Lomma;55.6727;13.0685;Skåne län
+Söderhamn;61.3037;17.0592;Gävleborgs län
+Nybro;56.7446;15.9071;Kalmar län
+Mora;61.0070;14.5430;Dalarnas län
+Stenungsund;58.0706;11.8181;Västra Götalands län
+Kinna;57.5070;12.6950;Västra Götalands län
+Skara;58.3867;13.4383;Västra Götalands län
+Svedala;55.5078;13.2356;Skåne län
+Ulricehamn;57.7916;13.4142;Västra Götalands län
+Kävlinge;55.7939;13.1133;Skåne län
+Höllviken;55.4090;12.9550;Skåne län
+Timrå;62.4870;17.3260;Västernorrlands län
+Hallstahammar;59.6139;16.2286;Västmanlands län
+Fagersta;60.0042;15.7932;Västmanlands län
+Oxelösund;58.6706;17.1015;Södermanlands län
+Gislaved;57.3040;13.5408;Jönköpings län
+Arboga;59.3939;15.8388;Västmanlands län
+Älmhult;56.5524;14.1374;Kronobergs län
+Bjärred;55.7230;13.0240;Skåne län
+Åmål;59.0510;12.7049;Västra Götalands län
+Knivsta;59.7258;17.7867;Uppsala län
+Åhus;55.9240;14.2950;Skåne län
+Lindesberg;59.5939;15.2304;Örebro län
+Sölvesborg;56.0521;14.5754;Blekinge län
+Säffle;59.1326;12.9301;Värmlands län
+Skoghall;59.3230;13.4650;Värmlands län
+Vimmerby;57.6655;15.8552;Kalmar län
+Sollefteå;63.1667;17.2667;Västernorrlands län
+Eksjö;57.6664;14.9721;Jönköpings län
+Åstorp;56.1350;12.9450;Skåne län
+Alvesta;56.8990;14.5560;Kronobergs län
+Lycksele;64.5954;18.6735;Västerbottens län
+Hallsberg;59.0667;15.1100;Örebro län
+Tidaholm;58.1808;13.9577;Västra Götalands län
+Kalix;65.8530;23.1560;Norrbottens län
+Höör;55.9369;13.5422;Skåne län
+Bromölla;56.0740;14.4690;Skåne län
+Nödinge-Nol;57.8970;12.0560;Västra Götalands län
+Färjestaden;56.6500;16.4667;Kalmar län
+Landvetter;57.6880;12.2110;Västra Götalands län
+Flen;59.0578;16.5887;Södermanlands län
+Klippan;56.1350;13.1290;Skåne län
+Simrishamn;55.5565;14.3504;Skåne län
+Gällivare;67.1379;20.6594;Norrbottens län
+Lysekil;58.2743;11.4358;Västra Götalands län
+Vellinge;55.4714;13.0214;Skåne län
+Hedemora;60.2772;15.9869;Dalarnas län
+Tibro;58.4230;14.1630;Västra Götalands län
+Tomelilla;55.5440;13.9540;Skåne län
+Laholm;56.5121;13.0437;Hallands län
+Olofström;56.2772;14.5300;Blekinge län
+Skurup;55.4790;13.5010;Skåne län
+Dalby;55.6680;13.3490;Skåne län
+Hörby;55.8500;13.6600;Skåne län
+Osby;56.3800;13.9940;Skåne län
+Sjöbo;55.6310;13.7070;Skåne län
+Floda;57.8090;12.3600;Västra Götalands län
+Bjuv;56.0850;12.9190;Skåne län
+Strömstad;58.9390;11.1710;Västra Götalands län
+Surahammar;59.7072;16.2219;Västmanlands län
+Hjo;58.3028;14.2878;Västra Götalands län
+Söderköping;58.4807;16.3233;Östergötlands län
+Åtvidaberg;58.2010;15.9990;Östergötlands län
+Degerfors;59.2380;14.4308;Örebro län
+Habo;57.9090;14.0850;Jönköpings län
+Kil;59.5020;13.3150;Värmlands län
+Haparanda;65.8355;24.1368;Norrbottens län
+Trosa;58.8985;17.5510;Södermanlands län
+Gnesta;59.0478;17.3110;Södermanlands län
+Leksand;60.7300;14.9999;Dalarnas län
+Hofors;60.5456;16.2864;Gävleborgs län
+Kramfors;62.9310;17.7760;Västernorrlands län
+Ljusdal;61.8290;16.0910;Gävleborgs län
+Filipstad;59.7124;14.1683;Värmlands län
+Vårgårda;58.0340;12.8080;Västra Götalands län
+Götene;58.5290;13.4950;Västra Götalands län
+Mönsterås;57.0410;16.4440;Kalmar län
+Båstad;56.4270;12.8510;Skåne län
+Tierp;60.3450;17.5180;Uppsala län
+Hultsfred;57.4880;15.8440;Kalmar län
+Sunne;59.8378;13.1430;Värmlands län
+Sävsjö;57.4030;14.6650;Jönköpings län
+Älvängen;57.9590;12.1170;Västra Götalands län
+Södra Sandby;55.7170;13.3470;Skåne län
+Örkelljunga;56.2830;13.2790;Skåne län
+Mullsjö;57.9170;13.8780;Jönköpings län
+Forshaga;59.5290;13.4800;Värmlands län
+Vaggeryd;57.4980;14.1470;Jönköpings län
+Perstorp;56.1380;13.3950;Skåne län
+Vadstena;58.4486;14.8897;Östergötlands län
+Markaryd;56.4610;13.5960;Kronobergs län
+Smedjebacken;60.1420;15.4127;Dalarnas län
+Herrljunga;58.0770;13.0260;Västra Götalands län
+Nora;59.5193;15.0393;Örebro län
+Lilla Edet;58.1330;12.1250;Västra Götalands län
+Emmaboda;56.6310;15.5370;Kalmar län
+Hagfors;60.0281;13.6504;Värmlands län
+Älvsbyn;65.6770;21.0010;Norrbottens län
+Malung;60.6848;13.7164;Dalarnas län
+Grums;59.3510;13.1110;Värmlands län
+Östhammar;60.2590;18.3714;Uppsala län
+Rättvik;60.8870;15.1180;Dalarnas län
+Säter;60.3475;15.7500;Dalarnas län
+Vara;58.2620;12.9550;Västra Götalands län
+Töreboda;58.7060;14.1260;Västra Götalands län
+Edsbyn;61.3770;15.8170;Gävleborgs län
+Gnosjö;57.3583;13.7378;Jönköpings län
+Askersund;58.8797;14.9020;Örebro län
+Torsby;60.1367;13.0050;Värmlands län
+Borgholm;56.8794;16.6563;Kalmar län
+Kisa;57.9870;15.6330;Östergötlands län
+Munkedal;58.4690;11.6790;Västra Götalands län
+Mellerud;58.7000;12.4500;Västra Götalands län
+Svenljunga;57.4960;13.1110;Västra Götalands län
+Tranemo;57.4850;13.3500;Västra Götalands län
+Bengtsfors;59.0290;12.2260;Västra Götalands län
+Årjäng;59.3910;12.1340;Värmlands län
+Tingsryd;56.5250;14.9790;Kronobergs län
+Kungshamn;58.3610;11.2560;Västra Götalands län
+Valdemarsvik;58.2020;16.6020;Östergötlands län

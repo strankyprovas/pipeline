@@ -85,6 +85,16 @@ jobs:
           M365_FR_USER: contact@sitespourvous.fr
           M365_FR_PASSWORD: ${{ secrets.M365_FR_PASSWORD }}
           M365_FR_REPLY_TO: ''
+          # 14. 12. 2026: ŠVÉDSKO — připomínky ze švédské schránky
+          # (followups_se.py). Stejná pravidla jako u Francie: posílají se JEN
+          # když jsou OBĚ repo proměnné SE_ENABLED i SE_FOLLOWUPS_ENABLED rovny
+          # true a existuje secret M365_SE_PASSWORD. Bez nich se nestane nic —
+          # viz úvod followups_se.py, co musí platit před zapnutím.
+          SE_ENABLED: ${{ vars.SE_ENABLED }}
+          SE_FOLLOWUPS_ENABLED: ${{ vars.SE_FOLLOWUPS_ENABLED }}
+          M365_SE_USER: kontakt@hemsidorfordig.se
+          M365_SE_PASSWORD: ${{ secrets.M365_SE_PASSWORD }}
+          M365_SE_REPLY_TO: ''
         run: |
           set -euo pipefail
           FLAGS="--days 5 --max-days 30 --limit $LIMIT --delay 45 --reply-window-days $WINDOW"

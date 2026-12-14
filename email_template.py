@@ -951,6 +951,174 @@ def generate_followup_fr(name, demo_url, final=False, source=""):
     return subject, plain, html
 
 
+# ─────────────────────────────────────────────────────────────────────────────
+# ŠVÉDSKO (připravená větev od 12/2026) — značka Hemsidor för dig
+# Stejný přístup jako Francie: krátké texty psané jako od jednoho člověka,
+# bez A/B variant, bez tracking pixelu a bez AI personalizace. Tykání („du“),
+# ve švédské obchodní poště běžné.
+#
+# Náležitosti podle švédského zákona o marketingu (marknadsföringslagen
+# 19–20 §§) nese KAŽDÝ mail včetně obou připomínek, viz se_uppgifter():
+#   1. kdo píše (jméno, značka, kdo za ní stojí, e-mail, web),
+#   2. platná adresa pro bezplatné odhlášení — odpověď „STOPP“ na mail nebo
+#      zpráva na adresu schránky, která je v patičce vypsaná,
+#   3. odkud adresu máme (veřejně dostupný údaj o podniku).
+# ─────────────────────────────────────────────────────────────────────────────
+from config import (SE_SENDER_COMPANY, SE_SENDER_EMAIL, SE_SENDER_LEGAL,
+                    SE_SENDER_WEBSITE)
+
+# Cena švédské nabídky: 3 990 kr ročně se vším.
+SE_PRIS = ("Hemsidan kostar 3 990 kr per år och då ingår allt: domän, webbhotell "
+           "och ändringar. Du betalar ingenting förrän sidan är publicerad.")
+SE_PRIS_PAMINNELSE = ("Hemsidan kostar som sagt 3 990 kr per år, och då ingår domän, "
+                      "webbhotell och ändringar.")
+
+SE_SIGNATURE = ("Matyáš Vrba", SE_SENDER_COMPANY, SE_SENDER_WEBSITE.replace("https://", ""))
+
+# Odkud adresu máme — podle zdroje kontaktu (main.py: contact_source).
+# Neznámý zdroj (např. připomínka z tabulky) = obecná věta.
+SE_SOURCES = {
+    "osm": "på den öppna kartan OpenStreetMap",
+    "web": "på företagets hemsida",
+}
+SE_SOURCE_DEFAULT = "i offentliga källor (den öppna kartan OpenStreetMap eller företagets egen hemsida)"
+
+# Reálné klientské weby (české) jako reference.
+SE_REFERENCES = "elektrodudak.cz"
+
+
+def se_uppgifter(source: str = "") -> str:
+    """Patička švédského mailu: zdroj adresy, odhlášení, odesílatel."""
+    var = SE_SOURCES.get((source or "").strip().lower(), SE_SOURCE_DEFAULT)
+    return (
+        f"Du får det här mejlet eftersom företagets e-postadress finns publicerad {var}. "
+        f"Jag använder den bara för att berätta om den här tjänsten, som rör din "
+        f"verksamhet. Vill du inte ha fler mejl från mig? Svara STOPP på det här mejlet "
+        f"eller skriv till {SE_SENDER_EMAIL}, så tar jag bort dina uppgifter och hör inte "
+        f"av mig igen. Det kostar ingenting. "
+        f"Avsändare: {SE_SIGNATURE[0]}, {SE_SENDER_COMPANY} ({SE_SENDER_LEGAL}), "
+        f"{SE_SENDER_EMAIL}, {SE_SENDER_WEBSITE}"
+    )
+
+
+def se_subject(name, category) -> str:
+    """Předmět švédského mailu. Tvar „Název – jag har gjort ett förslag på…“
+    je záměrný: send_drafts.py podle něj pozná strojový švédský outreach
+    a vytáhne název."""
+    if category == "bez_webu":
+        return f"{name} – jag har gjort ett förslag på hemsida"
+    return f"{name} – jag har gjort ett förslag på ny hemsida"
+
+
+def _se_assemble(odstavce, demo_url, source):
+    """Z odstavců složí (plain, html). Odstavec None = místo pro odkaz na ukázku."""
+    import html as _html
+    e = _html.escape
+    podpis_plain = (f"Vänliga hälsningar\n{SE_SIGNATURE[0]}\n"
+                    f"{SE_SIGNATURE[1]}, {SE_SIGNATURE[2]}\n{SE_SENDER_EMAIL}")
+    uppgifter = se_uppgifter(source)
+    casti, html_casti = ["Hej,"], ["<p>Hej,</p>\n"]
+    for o in odstavce:
+        if o is None:
+            if demo_url:
+                casti.append(demo_url)
+                html_casti.append(f'<p><a href="{e(demo_url, quote=True)}">{e(demo_url)}</a></p>\n')
+            continue
+        casti.append(o)
+        html_casti.append(f"<p>{e(o)}</p>\n")
+    casti += [podpis_plain, uppgifter]
+    body = "\n\n".join(casti)
+    html_body = (
+        '<div style="font-family: Arial, sans-serif; font-size: 15px; line-height: 1.7; color: #222; max-width: 680px;">\n'
+        + "".join(html_casti)
+        + f'<p style="margin-top:24px;">Vänliga hälsningar<br>{e(SE_SIGNATURE[0])}<br>'
+          f'{e(SE_SIGNATURE[1])}, <a href="{SE_SENDER_WEBSITE}">{e(SE_SIGNATURE[2])}</a><br>'
+          f'{e(SE_SENDER_EMAIL)}</p>\n'
+        + f'<p style="font-size:12px;color:#9a9a9a;margin-top:18px;border-top:1px solid #eee;padding-top:12px;">{e(uppgifter)}</p>\n'
+        + "</div>"
+    )
+    return body, html_body
+
+
+def generate_email_se(restaurant, demo_url="", city=""):
+    """Švédský oslovovací mail (obory *_se). Oborová slova bere z industries
+    (se_for_vem, se_sokte, se_foretag, se_references). Dvě varianty podle
+    kategorie: bez_webu / spatny_web. Vrací stejný slovník jako generate_email()."""
+    name = restaurant.get("name", "")
+    website = restaurant.get("website", "")
+    category = restaurant.get("category", "bez_webu")
+    domain = website.replace("https://", "").replace("http://", "").rstrip("/") if website else ""
+    if domain.startswith("www."):
+        domain = domain[4:]
+    mesto = (city or "").strip()
+
+    ind = get_industry(restaurant.get("industry", "elektrikar_se"))
+    for_vem = ind.get("se_for_vem", "småföretag")
+    sokte = ind.get("se_sokte", "företag")
+    foretag = ind.get("se_foretag", "ditt företag")
+    references = ind.get("se_references", SE_REFERENCES)
+
+    intro = (f"Jag heter Matyáš och gör hemsidor åt {for_vem}. "
+             f"När jag letade efter {sokte}{' i ' + mesto + ' med omnejd' if mesto else ''} "
+             f"hittade jag {foretag} ({name})")
+    if category == "bez_webu":
+        p1 = (f"{intro}, men ingen hemsida. Jag har därför gjort ett förslag på hur "
+              f"en sådan skulle kunna se ut:")
+        p2 = ("Texterna och bilderna är bara exempel än så länge, dem byter jag ut mot "
+              "dina egna. Om du redan har en hemsida som jag har missat ber jag om ursäkt, "
+              "säg gärna till i så fall.")
+    else:
+        p1 = (f"{intro} och tittade på hemsidan {domain}. Jag tror att den skulle må bra "
+              f"av en modernare version, framför allt så att den blir lätt att läsa i "
+              f"mobilen och laddar snabbt. Jag har därför gjort ett förslag på hur en ny "
+              f"skulle kunna se ut:")
+        p2 = ("Texterna och bilderna är bara exempel än så länge, dem byter jag ut mot "
+              "dina egna.")
+    p3 = (f"Jag håller till i Tjeckien, där jag har gjort de flesta av mina hemsidor "
+          f"hittills, till exempel {references}, och har nu börjat jobba med företag "
+          f"i Sverige. {SE_PRIS}")
+    p4 = ("Låter det intressant räcker det att svara på det här mejlet, så tar vi "
+          "det därifrån.")
+
+    body, html_body = _se_assemble([p1, None, p2, p3, p4], demo_url,
+                                   restaurant.get("contact_source", ""))
+    return {"subject": se_subject(name, category), "body": body, "html_body": html_body,
+            "to_name": name, "ab_variant": "se", "framing": "se"}
+
+
+def generate_followup_se(name, demo_url, final=False, source=""):
+    """Švédská připomínka: final=False první (po ~5 dnech), final=True druhá
+    a poslední („sista mejlet“). Vrací (subject, plain, html) jako
+    check_followups.make_followup_body()."""
+    if not final:
+        subject = f"{name} – förslaget på hemsida ligger kvar"
+        odstavce = [
+            (f"För några dagar sedan skickade jag ett förslag på hemsida som jag har "
+             f"gjort åt {name}. Jag vill bara försäkra mig om att mejlet inte har "
+             f"kommit bort. Förslaget ligger kvar här:"),
+            None,
+            ("Har du frågor eller är intresserad räcker det att svara på det här mejlet. "
+             "Och passar det inte just nu är det helt okej, säg bara till så hör jag "
+             "inte av mig igen."),
+            SE_PRIS_PAMINNELSE,
+        ]
+    else:
+        subject = f"{name} – sista mejlet om förslaget på hemsida"
+        odstavce = [
+            (f"För ett tag sedan skickade jag ett förslag på hemsida åt {name} och "
+             f"sedan en påminnelse. Eftersom jag inte har fått något svar utgår jag "
+             f"från att det inte är aktuellt just nu, och det är helt i sin ordning."),
+            ("Jag vill bara nämna att förslaget inte kommer att ligga kvar hur länge "
+             "som helst. Vill du ta en sista titt finns det här:"),
+            None,
+            ("Blir det aktuellt längre fram är det bara att höra av sig, så lägger jag "
+             "upp det igen. Annars är det här mitt sista mejl, jag hör inte av mig fler "
+             "gånger."),
+        ]
+    plain, html = _se_assemble(odstavce, demo_url, source)
+    return subject, plain, html
+
+
 def generate_email(restaurant, demo_url="", city="Praha"):
     # Slovenský trh má vlastní texty; česká větev níž se ho netýká.
     if market_of(restaurant.get("industry", "")) == "sk":
@@ -958,6 +1126,9 @@ def generate_email(restaurant, demo_url="", city="Praha"):
     # Francouzský trh totéž.
     if market_of(restaurant.get("industry", "")) == "fr":
         return generate_email_fr(restaurant, demo_url=demo_url, city=city)
+    # Švédský trh také.
+    if market_of(restaurant.get("industry", "")) == "se":
+        return generate_email_se(restaurant, demo_url=demo_url, city=city)
     name = restaurant.get("name", "")
     website = restaurant.get("website", "")
     category = restaurant.get("category", "bez_webu")

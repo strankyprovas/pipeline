@@ -57,6 +57,17 @@ FR_SENDER_WEBSITE = "https://sitespourvous.fr"
 # Kdo za značkou stojí (povinná identifikace odesílatele obchodního sdělení).
 FR_SENDER_LEGAL = "StránkyProVás, République tchèque, IČO 23572400"
 
+# ── Švédsko (připravená větev od 12/2026, výchozí stav VYPNUTO) ───────────────
+# Švédské drafty nesou hlavičku X-SPV-Market: se a send_drafts.py je posílá
+# VÝHRADNĚ přes tuhle schránku (env M365_SE_USER / M365_SE_PASSWORD) a jen když
+# je SE_ENABLED=true. Nikdy nejdou přes českou rotaci, slovenský ani francouzský
+# účet, a česká, slovenská ani francouzská pošta nikdy nejde přes švédský účet.
+SE_SENDER_EMAIL = "kontakt@hemsidorfordig.se"
+SE_SENDER_COMPANY = "Hemsidor för dig"
+SE_SENDER_WEBSITE = "https://hemsidorfordig.se"
+# Kdo za značkou stojí (identifikace odesílatele, marknadsföringslagen 20 §).
+SE_SENDER_LEGAL = "StránkyProVás, Tjeckien, IČO 23572400"
+
 PIXEL_BASE_URL = "https://script.google.com/macros/s/AKfycbygnUk6Q7Z3EzWA-rNXFUyzNxgeLWeDEZ41z7QMHqEuFhFOGVVM9xf71tTBAqdKBNSk/exec"
 
 # Podniky pro které již web od StránkyProVás existuje – NESMÍ dostat outreach email
@@ -171,4 +182,16 @@ INDUSTRY_NAME_BLOCK = {
                   "sauna club", "kiné", "kine", "ostéo", "osteo", "hôtel", "hotel"),
     "elektrikar_fr": ("eiffage", "vinci", "spie ", "cegelec", "equans", "ineo",
                       "bouygues", "engie", "enedis", "snef", "citeos"),
+    # Švédsko: řetězce a velké skupiny (o webu nerozhoduje provozovna)
+    # a u masáží podniky, kterým nabídka „massage och friskvård“ nepatří.
+    "kvetinarstvi_se": ("interflora", "euroflorist", "blomsterlandet", "plantagen",
+                        "granngården", "granngarden", "bolist", "ica ", "coop",
+                        "willys", "hemköp", "hemkop", "begravningsbyrå",
+                        "begravningsbyra", "fonus"),
+    "masaze_se": ("erotisk", "erotik", "tantra", "thai", "naprapat",
+                  "kiropraktor", "sjukgymnast", "fysioterapi", "hotell", "hotel",
+                  "sats", "nordic wellness", "actic"),
+    "elektrikar_se": ("bravida", "assemblin", "instalco", "elajo", "eitech", "caverion",
+                      "vattenfall", "ellevio", "e.on", "eon ", "fortum", "elkedjan",
+                      "elon ", "elgiganten", "ahlsell", "elektroskandia"),
 }

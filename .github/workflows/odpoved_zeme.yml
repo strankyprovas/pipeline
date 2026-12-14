@@ -1,6 +1,6 @@
 name: Odpověď ze schránky země
 
-# Pošle jednu odpověď klientovi ze slovenské nebo francouzské schránky
+# Pošle jednu odpověď klientovi ze slovenské, francouzské nebo švédské schránky
 # (tam, odkud šel první mail). Spouští se jen ručně, po schválení textu.
 # Nesahá na Google token → NEsdílí `google-oauth-token`.
 
@@ -10,7 +10,7 @@ on:
       zeme:
         description: 'Schránka země'
         type: choice
-        options: [fr, sk]
+        options: [fr, sk, se]
         required: true
       komu:
         description: 'Příjemce (jedna adresa)'
@@ -53,6 +53,8 @@ jobs:
           M365_SK_PASSWORD: ${{ secrets.M365_SK_PASSWORD }}
           M365_FR_USER: contact@sitespourvous.fr
           M365_FR_PASSWORD: ${{ secrets.M365_FR_PASSWORD }}
+          M365_SE_USER: kontakt@hemsidorfordig.se
+          M365_SE_PASSWORD: ${{ secrets.M365_SE_PASSWORD }}
         run: |
           python3 odpoved_zeme.py --zeme "$ZEME" --komu "$KOMU" --predmet "$PREDMET" \
             --telo-b64 "$TELO_B64" --in-reply-to "$IN_REPLY_TO"

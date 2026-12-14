@@ -126,6 +126,9 @@ def main():
         if market_of(r.get("Odvětví") or "") == "fr":
             # Francouzské kontakty stejně (ukázky navíc beacon návštěv nemají).
             continue
+        if market_of(r.get("Odvětví") or "") == "se":
+            # Švédské kontakty také ne (česká připomínka, ukázky bez beaconu).
+            continue
         stav = (r.get("Stav") or "").strip()
         if stav not in ("osloveno", "follow_up_odesl"):
             continue

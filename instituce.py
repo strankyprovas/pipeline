@@ -114,6 +114,41 @@ _FR_NAZEV_OBSAHUJE = (
 )
 
 
+# ── Švédsko ──────────────────────────────────────────────────────────────────
+# Platí JEN při market="se" (česká, slovenská ani francouzská větev se nemění).
+_SE_DOMENY_KONEC = ("regeringen.se", "riksdagen.se", "skatteverket.se", "polisen.se",
+                    "forsakringskassan.se", "arbetsformedlingen.se", "svenskakyrkan.se",
+                    "1177.se", "folktandvarden.se", "rodakorset.se", "redcross.se",
+                    "lansstyrelsen.se", "postnord.se", "sj.se", "trafikverket.se",
+                    "migrationsverket.se", "kronofogden.se", ".edu")
+_SE_DOMENY_OBSAHUJE = ("kommun", "landsting", "sjukhus", "vardcentral", "halsocentral",
+                       "universitet", "hogskola", "gymnasi", "folktandvard", "bibliotek",
+                       "forsamling", "pastorat", "raddningstjanst")
+# regionstockholm.se, regionhalland.se, region-gavleborg.se (ne „regionbygg“:
+# za „region“ musí být rovnou název kraje, proto výčet nejčastějších tvarů)
+_SE_DOMENA_ZACATEK = re.compile(
+    r"^(region-?(stockholm|uppsala|sormland|ostergotland|jonkopings?lan|jkpg|kronoberg|"
+    r"kalmar|gotland|blekinge|skane|halland|varmland|orebrolan|vastmanland|dalarna|"
+    r"gavleborg|vasternorrland|jamtlandharjedalen|jh|vasterbotten|norrbotten)|vgregion|"
+    r"lg|ltu|liu|lnu|slu|kth|hb|hig|his|hkr|mdu|miun|umu|oru|kau|gu|su|uu|lu)\.se$"
+)
+_SE_NAZEV_SLOVA = re.compile(r"\b(svt|sr|csn|smhi|msb)\b")
+_SE_NAZEV_ZACATEK = re.compile(
+    r"^(region|kommun|landsting|lansstyrelsen|polisen|forskola|forskolan|skola|skolan|"
+    r"gymnasium|gymnasiet|sjukhus|sjukhuset|vardcentral|vardcentralen|bibliotek|biblioteket) "
+)
+_SE_NAZEV_OBSAHUJE = (
+    " kommun ", "kommunhus", "stadshus", "landsting", "lansstyrelse", "kommunalforbund",
+    "grundskola", "gymnasieskola", "gymnasium ", "gymnasiet ", "forskola ", "folkhogskola", "hogskola",
+    "universitet", "komvux", "kulturskola", "sjukhus", "lasarett", "vardcentral",
+    "halsocentral", "folktandvard", "aldreboende", "vard och omsorgsboende", "hemtjanst",
+    "bibliotek", "svenska kyrkan", "forsamling", "pastorat", "polisen", "raddningstjanst",
+    "arbetsformedlingen", "forsakringskassan", "skatteverket", "migrationsverket",
+    "roda korset", "stadsmission", "fralsningsarmen", "ideell forening", "idrottsforening",
+    "bostadsrattsforening", "hembygdsforening", "stiftelsen ", "myndighet",
+)
+
+
 def _bez_diakritiky(text):
     t = unicodedata.normalize("NFD", str(text or "").lower())
     return "".join(c for c in t if unicodedata.category(c) != "Mn")
@@ -128,6 +163,7 @@ def je_instituce(nazev="", email="", web="", market="cz"):
     """
     sk = market == "sk"
     fr = market == "fr"
+    se = market == "se"
     domeny = []
     if "@" in (email or ""):
         domeny.append(email.rsplit("@", 1)[1].lower().strip())
@@ -157,6 +193,14 @@ def je_instituce(nazev="", email="", web="", market="cz"):
             if any(k in d for k in _FR_DOMENY_OBSAHUJE):
                 return f"doména instituce ({d})"
             if _FR_DOMENA_ZACATEK.match(d):
+                return f"doména školy nebo úřadu ({d})"
+        if se:
+            if any(d == k.lstrip(".") or d.endswith(k if k.startswith(".") else "." + k)
+                   for k in _SE_DOMENY_KONEC):
+                return f"doména instituce ({d})"
+            if any(k in d for k in _SE_DOMENY_OBSAHUJE):
+                return f"doména instituce ({d})"
+            if _SE_DOMENA_ZACATEK.match(d):
                 return f"doména školy nebo úřadu ({d})"
     n = _bez_diakritiky(nazev)
     n = re.sub(r"[^a-z0-9 ]+", " ", n)
@@ -191,6 +235,16 @@ def je_instituce(nazev="", email="", web="", market="cz"):
             m = _FR_NAZEV_ZACATEK.match(n)
             if m:
                 return f"název instituce ({m.group(1)})"
+        if se:
+            for k in _SE_NAZEV_OBSAHUJE:
+                if k in " " + n + " ":
+                    return f"název instituce („{k.strip()}“)"
+            m = _SE_NAZEV_SLOVA.search(n)
+            if m:
+                return f"název instituce (zkratka {m.group(1).upper()})"
+            m = _SE_NAZEV_ZACATEK.match(n + " ")
+            if m:
+                return f"název instituce ({m.group(1)})"
     return ""
 
 
@@ -213,13 +267,19 @@ _ZAHRANICNI_TLD_SK = tuple(t for t in _ZAHRANICNI_TLD if t != ".sk") + (".cz",)
 # francouzsky). Generické domény (.com, .eu, .net, .bzh, .alsace…) projdou.
 _ZAHRANICNI_TLD_FR = tuple(t for t in _ZAHRANICNI_TLD if t != ".fr") + (".cz", ".lu")
 
+# Švédský trh: .se je doma; .cz, .no, .dk, .fi i ostatní národní domény jsou
+# cizina (norská nebo dánská firma u hranic není ve Švédsku). Generické domény
+# (.com, .eu, .net, .nu — tu používá hodně švédských firem) projdou.
+_ZAHRANICNI_TLD_SE = tuple(t for t in _ZAHRANICNI_TLD if t != ".se") + (".cz", ".ax", ".is")
+
 
 def je_zahranicni(email="", web="", market="cz"):
     """Vrátí doménu, pokud e-mail (nebo web) leží na zahraniční národní doméně.
 
     market="cz" (výchozí): cizí je mj. .sk. market="sk": cizí je mj. .cz, .sk ne.
     """
-    tld = {"sk": _ZAHRANICNI_TLD_SK, "fr": _ZAHRANICNI_TLD_FR}.get(market, _ZAHRANICNI_TLD)
+    tld = {"sk": _ZAHRANICNI_TLD_SK, "fr": _ZAHRANICNI_TLD_FR,
+           "se": _ZAHRANICNI_TLD_SE}.get(market, _ZAHRANICNI_TLD)
     domeny = []
     if "@" in (email or ""):
         domeny.append(email.rsplit("@", 1)[1].lower().strip())

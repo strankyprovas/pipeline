@@ -1012,15 +1012,157 @@ INDUSTRIES = {
             "Un accompagnement personnalisé, à votre écoute.",
         ],
     },
+
+    # 14. 12. 2026: ŠVÉDSKO — připravená větev (značka Hemsidor för dig,
+    # hemsidorfordig.se, vlastní schránka viz config.SE_SENDER_EMAIL). Klíče
+    # končící na "_se" patří švédskému trhu (viz market_of níž): švédské texty,
+    # hledání ve Švédsku jen přes OSM (žádný katalog), bez Firmy.cz a bez
+    # Facebooku, vlastní odesílací účet i denní strop. Generace se zapíná repo
+    # proměnnou SE_ENABLED=true; bez ní se tyhle obory nikdy nepustí.
+    # Slova pro oslovovací mail (email_template.generate_email_se):
+    #   se_for_vem     „jag gör hemsidor åt {…}“
+    #   se_sokte       „När jag letade efter {…} i Västerås…“
+    #   se_foretag     „hittade jag {…}“
+    #   se_references  české klientské weby jako ukázka práce
+    "elektrikar_se": {
+        "name_cs": "elektriker (SE)",
+        "name_genitive_pl": "elektriker",
+        "name_cs_4": "elfirma",
+        "search_query": "elektriker {city}",
+        "places_type": "electrician",
+        "osm_filter": '["craft"="electrician"]',
+        "email_problem_no_web": (
+            "du har ingen hemsida – trots att kunderna letar efter elektriker "
+            "på nätet innan de ringer"
+        ),
+        "email_problem_bad_web": (
+            "hemsidan skulle kunna visa upp dina tjänster bättre och göra det "
+            "lättare att be om offert från mobilen"
+        ),
+        "email_cta": "Jag gör hemsidor åt elektriker {city_phrase}.",
+        "se_for_vem": "elektriker",
+        "se_sokte": "elektriker",
+        "se_foretag": "din firma",
+        "se_references": "elektrodudak.cz",
+        "taglines": [
+            "Trygg el, gjord på rätt sätt",
+            "Din elektriker på orten",
+            "Noggrant arbete till fast pris",
+            "Elinstallationer, felsökning och service",
+            "En elektriker som svarar i telefon",
+        ],
+        "subtitles": [
+            "Elinstallationer, renoveringar och felsökning för privatpersoner och företag.",
+            "Tydlig offert innan vi börjar och städat när vi går.",
+            "Snabb felsökning, nya installationer och byte av elcentral, alltid med garanti.",
+        ],
+        "about_texts": [
+            "Vi är en liten elfirma med behöriga elektriker. Vi gör nyinstallationer, renoveringar och felsökning, och är lika noggranna oavsett om jobbet är stort eller litet. Priset får du i förväg och arbetet lämnas med garanti.",
+            "Vi är auktoriserade elinstallatörer och hjälper både privatpersoner och företag. Elcentral, uttag, belysning eller laddbox: vi förklarar vad som behöver göras och vad det kostar innan vi sätter igång. Som privatperson kan du använda ROT-avdraget.",
+            "Vårt jobb är el som är säker och håller länge. Vi tar oss tid att förstå vad du behöver, håller de tider vi har lovat och lämnar alltid en ren arbetsplats efter oss.",
+        ],
+        "about_short": [
+            "Installation, felsökning och service, med garanti.",
+            "En pålitlig elektriker för privatpersoner och företag.",
+            "Din elektriker på orten.",
+        ],
+    },
+    "kvetinarstvi_se": {
+        "name_cs": "blomsterbutiker (SE)",
+        "name_genitive_pl": "blomsterbutiker",
+        "name_cs_4": "blomsterbutik",
+        "search_query": "blomsterbutik {city}",
+        "places_type": "florist",
+        "osm_filter": '["shop"="florist"]',
+        "email_problem_no_web": (
+            "du har ingen hemsida – trots att man i dag letar efter florist "
+            "på nätet och väljer efter bilderna på buketterna"
+        ),
+        "email_problem_bad_web": (
+            "hemsidan skulle kunna visa upp dina buketter bättre – kunderna "
+            "väljer efter bilderna innan de ens kommer till butiken"
+        ),
+        "email_cta": "Jag gör hemsidor åt blomsterbutiker {city_phrase}.",
+        "se_for_vem": "blomsterbutiker",
+        "se_sokte": "blomsterbutiker",
+        "se_foretag": "din butik",
+        "se_references": "kvetinynyrany.cz",
+        "taglines": [
+            "Buketter som gör någon glad",
+            "Blommor för livets alla tillfällen",
+            "Säg det med blommor",
+            "Buketter bundna med omsorg",
+            "Färska blommor varje dag",
+            "Blommor som gör hemmet vackrare",
+        ],
+        "subtitles": [
+            "Vi binder buketten efter dina önskemål, från bröllop till en liten vardagsglädje.",
+            "Färska blommor och personliga buketter till dig och dem du tycker om.",
+            "Varje bukett är unik och bunden med känsla för färg och detaljer.",
+        ],
+        "about_texts": [
+            "Vi är en blomsterbutik som tycker om färg och detaljer. Varje bukett binds för hand av färska blommor, efter tillfälle och önskemål. Vi tror att en väl vald bukett säger mer än många ord.",
+            "Butiken kom till ur kärleken till blommor. Vi väljer färska snittblommor, binder buketter till bröllop, högtider och helt vanliga dagar, och ger gärna råd. Välkommen in.",
+            "Hos oss hittar du färska blommor, bröllopsbinderier, begravningsbinderier och presentbuketter efter beställning. Allt görs med omsorg, så att både den som får blommorna och du själv blir nöjd.",
+        ],
+        "about_short": [
+            "Färska blommor och buketter efter önskemål.",
+            "Buketter bundna med omsorg för alla tillfällen.",
+            "Handbundna buketter av färska blommor.",
+        ],
+    },
+    "masaze_se": {
+        "name_cs": "massörer (SE)",
+        "name_genitive_pl": "massörer",
+        "name_cs_4": "massagemottagning",
+        "search_query": "massage {city}",
+        "places_type": "spa",
+        "osm_filter": '["shop"="massage"]',
+        "email_problem_no_web": (
+            "du har ingen hemsida – trots att man letar efter massage på nätet "
+            "och väljer efter läge och behandlingar"
+        ),
+        "email_problem_bad_web": (
+            "hemsidan skulle kunna visa upp dina behandlingar bättre och göra "
+            "det lättare att boka tid"
+        ),
+        "email_cta": "Jag gör hemsidor åt massörer {city_phrase}.",
+        "se_for_vem": "massörer",
+        "se_sokte": "massörer",
+        "se_foretag": "din verksamhet",
+        "se_references": "lymfanelle.cz och petrakovalska.cz",
+        "taglines": [
+            "En stund av lugn, bara för dig",
+            "Där kropp och sinne får vila",
+            "Massage som ger ny energi",
+            "Din paus i vardagen",
+            "Balans för kropp och sinne",
+        ],
+        "subtitles": [
+            "Massage som anpassas efter vad just du behöver.",
+            "Släpp vardagsstressen: kom och varva ner och hämta nya krafter.",
+            "Avslappnande och djupgående massage på samma ställe.",
+        ],
+        "about_texts": [
+            "Vi arbetar med massage för att vi tycker om det. Varje behandling anpassas efter personen och efter vad kroppen behöver just den dagen. För oss är regelbunden massage en riktig stund för sig själv.",
+            "Mottagningen kom till för att det skulle finnas ett ställe där man verkligen kan koppla av. Vi arbetar med beprövade tekniker och bra oljor. Massagen är godkänd som friskvård. Välkommen att prova.",
+            "Alla förtjänar en lugn stund. Därför tar vi oss tid att lyssna på varje kund och skapar en miljö där man känner sig väl omhändertagen direkt.",
+        ],
+        "about_short": [
+            "Massage i en lugn och trivsam miljö.",
+            "Din stund av lugn och avkoppling.",
+            "Personligt bemötande, med tid för dig.",
+        ],
+    },
 }
 
 
 def market_of(industry) -> str:
     """Trh, do kterého obor patří: "sk" pro klíče končící na "_sk", "fr" pro
-    klíče končící na "_fr", jinak "cz".
+    klíče končící na "_fr", "se" pro klíče končící na "_se", jinak "cz".
 
-    Jediné místo, podle kterého se pipeline rozhoduje mezi českou, slovenskou
-    a francouzskou větví (jazyk mailů, hledání měst, filtr domén, odesílací
+    Jediné místo, podle kterého se pipeline rozhoduje mezi českou, slovenskou,
+    francouzskou a švédskou větví (jazyk mailů, hledání měst, filtr domén, odesílací
     účet, denní strop). Prázdná nebo neznámá hodnota = "cz", takže staré řádky
     v Sheetu bez oboru zůstávají české.
     """
@@ -1029,6 +1171,8 @@ def market_of(industry) -> str:
         return "sk"
     if klic.endswith("_fr"):
         return "fr"
+    if klic.endswith("_se"):
+        return "se"
     return "cz"
 
 

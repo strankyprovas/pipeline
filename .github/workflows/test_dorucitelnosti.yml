@@ -17,6 +17,10 @@ on:
         description: 'Jen francouzská schránka (Sites Pour Vous)'
         type: boolean
         default: false
+      jen_se:
+        description: 'Jen švédská schránka (Hemsidor för dig)'
+        type: boolean
+        default: false
 
 concurrency:
   group: test-dorucitelnosti
@@ -45,8 +49,14 @@ jobs:
           M365_FR_USER: contact@sitespourvous.fr
           M365_FR_PASSWORD: ${{ secrets.M365_FR_PASSWORD }}
           JEN_FR: ${{ github.event.inputs.jen_fr }}
+          # Švédsko: vlastní schránka, heslo v secretu M365_SE_PASSWORD.
+          M365_SE_USER: kontakt@hemsidorfordig.se
+          M365_SE_PASSWORD: ${{ secrets.M365_SE_PASSWORD }}
+          JEN_SE: ${{ github.event.inputs.jen_se }}
         run: |
-          if [ "$JEN_FR" = "true" ]; then
+          if [ "$JEN_SE" = "true" ]; then
+            python3 test_dorucitelnosti.py --komu "$KOMU" --jen-se
+          elif [ "$JEN_FR" = "true" ]; then
             python3 test_dorucitelnosti.py --komu "$KOMU" --jen-fr
           elif [ "$JEN_SK" = "true" ]; then
             python3 test_dorucitelnosti.py --komu "$KOMU" --jen-sk
