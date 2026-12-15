@@ -78,15 +78,23 @@ def load_cities_se() -> list[str]:
     return _nacti()
 
 
+def load_cities_fi() -> list[str]:
+    """Finská města (cities_list_fi.txt: „Město;šířka;délka;maakunta“)."""
+    from mesta_fi import load_cities_fi as _nacti
+    return _nacti()
+
+
 def cities_for(industry: str, min_population: int = 1000) -> list[str]:
-    """Seznam měst podle trhu oboru: slovenské, francouzské a švédské obory
-    mají vlastní seznam, ostatní ČR."""
+    """Seznam měst podle trhu oboru: slovenské, francouzské, švédské a finské
+    obory mají vlastní seznam, ostatní ČR."""
     if market_of(industry) == "sk":
         return load_cities_sk()
     if market_of(industry) == "fr":
         return load_cities_fr()
     if market_of(industry) == "se":
         return load_cities_se()
+    if market_of(industry) == "fi":
+        return load_cities_fi()
     return fetch_czech_cities(min_population=min_population)
 
 

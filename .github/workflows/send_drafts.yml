@@ -250,6 +250,16 @@ jobs:
           M365_SE_PASSWORD: ${{ secrets.M365_SE_PASSWORD }}
           # Prázdné = bez Reply-To, odpovědi chodí na švédskou schránku.
           M365_SE_REPLY_TO: ''
+          # 15. 12. 2026: FINSKO (připraveno, výchozí stav VYPNUTO). Drafty
+          # s hlavičkou X-SPV-Market: fi jdou JEN přes tuhle schránku a JEN když
+          # je repo proměnná FI_ENABLED=true a existuje secret M365_FI_PASSWORD.
+          # Jinak zůstanou ležet v konceptech, nic se nemaže a nic neodejde
+          # jinudy. České, slovenské, francouzské ani švédské pošty se to netýká.
+          FI_ENABLED: ${{ vars.FI_ENABLED }}
+          M365_FI_USER: info@verkkosivutsinulle.fi
+          M365_FI_PASSWORD: ${{ secrets.M365_FI_PASSWORD }}
+          # Prázdné = bez Reply-To, odpovědi chodí na finskou schránku.
+          M365_FI_REPLY_TO: ''
         run: |
           set -euo pipefail
           # Takt ~1 mail/min (--delay 60, rozptyl ±25 % = 45–75 s).
@@ -260,7 +270,8 @@ jobs:
           # nové schránky); do českého --daily-cap se nepočítají a naopak.
           # --fr-daily-cap: totéž pro francouzské maily (platí jen při FR_ENABLED=true).
           # --se-daily-cap: totéž pro švédské maily (platí jen při SE_ENABLED=true).
-          FLAGS="--delay 60 --jitter 0.25 --skip-no-mx --limit $LIMIT --daily-cap 110 --sk-daily-cap 10 --fr-daily-cap 10 --se-daily-cap 10"
+          # --fi-daily-cap: totéž pro finské maily (platí jen při FI_ENABLED=true).
+          FLAGS="--delay 60 --jitter 0.25 --skip-no-mx --limit $LIMIT --daily-cap 110 --sk-daily-cap 10 --fr-daily-cap 10 --se-daily-cap 10 --fi-daily-cap 10"
           if [ "$DRY" = "true" ]; then
             FLAGS="$FLAGS --dry-run"
           fi

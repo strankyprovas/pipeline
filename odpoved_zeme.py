@@ -1,10 +1,10 @@
-"""Odpověď klientovi ze schránky dané země (Slovensko, Francie, Švédsko).
+"""Odpověď klientovi ze schránky dané země (Slovensko, Francie, Švédsko, Finsko).
 
 Konektor Outlooku umí psát jen jako matyas@strankyprovas.cz. Když na
-slovenský, francouzský nebo švédský outreach někdo odpoví a my mu chceme
-odepsat, musí odpověď odejít ze stejné schránky, ze které šel první mail
-(info@strankyprevas.sk, contact@sitespourvous.fr,
-kontakt@hemsidorfordig.se). Tenhle skript ji pošle
+slovenský, francouzský, švédský nebo finský outreach někdo odpoví a my mu
+chceme odepsat, musí odpověď odejít ze stejné schránky, ze které šel první
+mail (info@strankyprevas.sk, contact@sitespourvous.fr,
+kontakt@hemsidorfordig.se, info@verkkosivutsinulle.fi). Tenhle skript ji pošle
 přes M365 SMTP dané schránky; kopie zůstane v Odeslané poště té schránky.
 
 Text se předává v base64 (víceřádkový text přes workflow_dispatch),
@@ -28,6 +28,7 @@ SCHRANKY = {
     "sk": ("M365_SK_USER", "info@strankyprevas.sk", "M365_SK_PASSWORD"),
     "fr": ("M365_FR_USER", "contact@sitespourvous.fr", "M365_FR_PASSWORD"),
     "se": ("M365_SE_USER", "kontakt@hemsidorfordig.se", "M365_SE_PASSWORD"),
+    "fi": ("M365_FI_USER", "info@verkkosivutsinulle.fi", "M365_FI_PASSWORD"),
 }
 JMENO = "Matyáš Vrba"
 POVOLENE_TAGY = re.compile(r"&lt;(/?)(a|b|strong|i|em|br)(\s+href=&quot;(https://[^&\s]+)&quot;)?\s*/?&gt;")

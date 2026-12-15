@@ -153,6 +153,13 @@ def t_instituce():
     ok(j("ZŠ a MŠ Ostřešany", "reditel@zsostresany.cz", ""), "CZ: česká škola se má vyřadit dál")
 
 
+# 15. 12. 2026: v zahraničním mailu nesmí být Česko v žádném jazyce, česká
+# doména ani nabídka hovoru (komunikace jen e-mailem).
+BEZ_CESKA = re.compile(r"Česk|Čech|Tšek|Tjeck|tchèque|Tchéqu|Czech|\.cz\b|krátky hovor|zavolať|zavolám|zavoláme", re.I)
+
+BEZ_CASTKY = re.compile(r"€|\bkr\b|Kč|\bEUR\b|\bSEK\b|249|349|3\s?990")
+
+
 # ── 4. Texty mailů ───────────────────────────────────────────────────────────
 def t_maily():
     from email_template import (generate_email, SK_ODHLASENIE, SK_CITY_LOCATIVE,
@@ -171,30 +178,41 @@ def t_maily():
             for co, text in (("tělo", telo), ("html", html), ("předmět", predmet)):
                 ok(not CESKE_ZNAKY.search(text), f"{kde}: {co} obsahuje ě/ř/ů: {CESKE_ZNAKY.findall(text)}")
                 ok("—" not in text, f"{kde}: {co} obsahuje dlouhou pomlčku")
-                ok("•" not in text, f"{kde}: {co} obsahuje odrážky")
+                ok(not BEZ_CESKA.search(text), f"{kde}: {co} zmiňuje Česko, českou doménu nebo hovor: {BEZ_CESKA.findall(text)}")
                 ok("+420" not in text and "797 979" not in text and "797979" not in text,
                    f"{kde}: {co} obsahuje telefon")
                 ok("StránkyProVás" not in text and "strankyprovas.cz" not in text,
                    f"{kde}: {co} obsahuje českou značku")
                 ok("Kč" not in text, f"{kde}: {co} obsahuje Kč")
-            ok(not re.search(r"^\s*[-*]\s", telo, re.M), f"{kde}: tělo vypadá jako seznam")
+            poradi = [telo.find(x) for x in ("\n• ", "Ako to vyriešime\n• ", "Čo to prinesie\n• ", f"\n→ {DEMO}\n",
+                                             "Rád vám k tomu poviem viac, stačí odpovedať na tento e-mail.",
+                                             "https://strankyprevas.sk/terapeuti/")]
+            ok(-1 not in poradi and poradi == sorted(poradi), f"{kde}: stavba mailu jako u českého: {poradi}")
+            ok(telo.count("\n• ") >= 9 and "<strong>Ako to vyriešime</strong>" in html, f"{kde}: odrážky a nadpisy")
+            ok("s kamarátom Kryštofom už niekoľko rokov robíme moderné weby pre psychológov a terapeutov." in telo,
+               f"{kde}: úvod bez země")
             ok("Matyáš Vrba\nStránkyPreVás, strankyprevas.sk" in telo, f"{kde}: chybí podpis")
-            ok("249 € ročne" in telo and "doména, hosting aj všetky úpravy" in telo
-               and "vopred sa neplatí nič" in telo, f"{kde}: chybí cena / co je v ceně")
+            ok(not BEZ_CASTKY.search(telo) and not BEZ_CASTKY.search(html), f"{kde}: v mailu nemá být žádná částka")
             ok(DEMO in telo and f'href="{DEMO}"' in html, f"{kde}: chybí odkaz na demo")
             ok(firma["name"] in telo and firma["name"] in predmet, f"{kde}: chybí název praxe")
-            ok(len(telo) < 1300, f"{kde}: mail je moc dlouhý ({len(telo)} znaků)")
+            ok(len(telo) < 2600, f"{kde}: mail je moc dlouhý ({len(telo)} znaků)")
             ok(m.get("ab_variant") == "sk", f"{kde}: ab_variant má být 'sk'")
             ok("<img" not in html, f"{kde}: slovenský mail nemá mít tracking pixel")
             if mesto == "Trnava":
-                ok("v Trnave" in telo, f"{kde}: chybí město v lokálu")
+                # město je jen v úvodu varianty bez webu (stejně jako v českém mailu)
+                ok(("v Trnave" in telo) == (kat == "bez_webu"), f"{kde}: město v lokálu")
             else:
                 ok("Lehota" not in telo and "  " not in telo, f"{kde}: neznámé město se nemá vypisovat")
     ok("ukážku webu" in sk_subject("X", "bez_webu"), "předmět bez_webu")
     ok("ukážku nového webu" in sk_subject("X", "spatny_web"), "předmět spatny_web")
     bez = generate_email(varianty["bez_webu"], demo_url=DEMO, city="Trnava")["body"]
     spatny = generate_email(varianty["spatny_web"], demo_url=DEMO, city="Trnava")["body"]
-    ok("web som k nej nikde nenašiel" in bez and "ospravedlňujem sa" in bez, "bez_webu: chybí věta o nenalezeném webu")
+    ok("(Vlastný web som k vám nikde nenašiel." in bez and "ospravedlňujem sa" in bez, "bez_webu: chybí věta o nenalezeném webu")
+    ok("Čo je teraz problém\n• " in bez and "Na čo sa dnes pri webe hľadí\n• " in spatny, "nadpis sekce problémů podle varianty")
+    s_nalezem = generate_email(dict(varianty["spatny_web"], reasons=["❌ Chybí viewport meta tag"]), demo_url=DEMO, city="Trnava")["body"]
+    ok("web novakova-psycholog.sk nie je plne prispôsobený pre mobily" in s_nalezem and "Čo je teraz problém" in s_nalezem,
+       "spatny_web s nálezem: tvrzení o mobilu")
+    ok("nie je plne prispôsobený pre mobily" not in spatny, "spatny_web bez nálezu: netvrdit nic o mobilu")
     ok("novakova-psycholog.sk" in spatny and "www." not in spatny, "spatny_web: chybí doména webu (bez www)")
     ok("nenašiel" not in spatny, "spatny_web: nesmí tvrdit, že web nemají")
     ok(not CESKE_ZNAKY.search(" ".join(SK_CITY_LOCATIVE.values())), "lokály měst obsahují ě/ř/ů")
@@ -213,7 +231,7 @@ def t_ai_vypnuta():
         ai_email.ANTHROPIC_API_KEY = "klic-je-nastaveny"
         ai_email.anthropic.Anthropic = _nesmi
         m = ai_email.generate_ai_email(dict(FIRMA), demo_url=DEMO, city="Trnava")
-        ok("Dobrý deň" in m["body"] and "249 €" in m["body"], "AI větev pro SK má vrátit slovenskou šablonu")
+        ok("Dobrý deň" in m["body"] and "Ako to vyriešime" in m["body"], "AI větev pro SK má vrátit slovenskou šablonu")
         try:
             ai_email.generate_assistant_email(dict(FIRMA))
             ok(False, "asistentský (český) mail se pro SK nesmí dát vygenerovat")
@@ -786,10 +804,11 @@ def t_dalsi_obory():
             m = generate_email(f2, demo_url=demo, city="Košice")
             for text in (m["body"], m["html_body"], m["subject"]):
                 ok(not CESKE_ZNAKY.search(text) and "—" not in text, f"{obor}/{kat}: čeština nebo dlouhá pomlčka v mailu")
-                ok("psychológ" not in text and "terap" not in text and "prax" not in text,
+                ok("psychológ" not in text and "terap" not in text and "prax " not in text and not BEZ_CESKA.search(text),
                    f"{obor}/{kat}: v mailu zůstal text pro psychology")
-            ok(slovo in m["body"] and "v Košiciach" in m["body"] and demo in m["body"], f"{obor}/{kat}: obor, město, odkaz")
-            ok(m["body"].rstrip().split("\n")[-1] == SK_ODHLASENIE and "249 €" in m["body"], f"{obor}/{kat}: cena a odhlášení")
+            ok(slovo in m["body"] and ("v Košiciach" in m["body"]) == (kat == "bez_webu") and demo in m["body"],
+               f"{obor}/{kat}: obor, město, odkaz")
+            ok(m["body"].rstrip().split("\n")[-1] == SK_ODHLASENIE and not BEZ_CASTKY.search(m["body"]), f"{obor}/{kat}: odhlášení, bez částky")
             ok(m["subject"].startswith(nazev + " – pripravil som vám ukážku"), f"{obor}/{kat}: předmět")
         ok(n(obor, nazev) == "", f"{obor}: {nazev} má projít")
         ok(n(obor, "Autoservis Kováč"), f"{obor}: autoservis nemá projít")
@@ -797,9 +816,9 @@ def t_dalsi_obory():
     ok(n("masaze_sk", "Fyzio & masáže Nitra") == "" and n("kvetinarstvi_sk", "Kvety Mária") == "", "obor: slovenské tvary")
     # psychologové se nezměnili
     m = generate_email(FIRMA, demo_url=DEMO, city="Trnava")
-    ok("robím weby pre psychológov a terapeutov. Pri hľadaní psychológov v Trnave som narazil na vašu prax" in m["body"]
-       and "k nej nikde nenašiel" in m["body"] and "avis-terapie.cz alebo terapiepolacek.cz" in m["body"],
-       "mail pro psychology se nesmí změnit")
+    ok("robíme moderné weby pre psychológov a terapeutov. Pozeral som sa na " + FIRMA["name"] + " v Trnave" in m["body"]
+       and "noví klienti hľadajú psychológa" in m["body"] and ".cz" not in m["body"],
+       "mail pro psychology: úvod, oborové odrážky, bez českých webů")
     try:
         import send_drafts as sd
     except ImportError:

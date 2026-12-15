@@ -55,7 +55,7 @@ FR_SENDER_EMAIL = "contact@sitespourvous.fr"
 FR_SENDER_COMPANY = "Sites Pour Vous"
 FR_SENDER_WEBSITE = "https://sitespourvous.fr"
 # Kdo za značkou stojí (povinná identifikace odesílatele obchodního sdělení).
-FR_SENDER_LEGAL = "StránkyProVás, République tchèque, IČO 23572400"
+FR_SENDER_LEGAL = "StránkyProVás, IČO 23572400"
 
 # ── Švédsko (připravená větev od 12/2026, výchozí stav VYPNUTO) ───────────────
 # Švédské drafty nesou hlavičku X-SPV-Market: se a send_drafts.py je posílá
@@ -66,7 +66,19 @@ SE_SENDER_EMAIL = "kontakt@hemsidorfordig.se"
 SE_SENDER_COMPANY = "Hemsidor för dig"
 SE_SENDER_WEBSITE = "https://hemsidorfordig.se"
 # Kdo za značkou stojí (identifikace odesílatele, marknadsföringslagen 20 §).
-SE_SENDER_LEGAL = "StránkyProVás, Tjeckien, IČO 23572400"
+SE_SENDER_LEGAL = "StránkyProVás, IČO 23572400"
+
+# ── Finsko (připravená větev od 12/2026, výchozí stav VYPNUTO) ────────────────
+# Finské drafty nesou hlavičku X-SPV-Market: fi a send_drafts.py je posílá
+# VÝHRADNĚ přes tuhle schránku (env M365_FI_USER / M365_FI_PASSWORD) a jen když
+# je FI_ENABLED=true. Nikdy nejdou přes českou rotaci, slovenský, francouzský
+# ani švédský účet, a pošta žádného jiného trhu nikdy nejde přes finský účet.
+FI_SENDER_EMAIL = "info@verkkosivutsinulle.fi"
+FI_SENDER_COMPANY = "Verkkosivut sinulle"
+FI_SENDER_WEBSITE = "https://verkkosivutsinulle.fi"
+# Kdo za značkou stojí (identifikace odesílatele; zákon o službách elektronické
+# komunikace 917/2014, § 200–202).
+FI_SENDER_LEGAL = "StránkyProVás, IČO 23572400"
 
 PIXEL_BASE_URL = "https://script.google.com/macros/s/AKfycbygnUk6Q7Z3EzWA-rNXFUyzNxgeLWeDEZ41z7QMHqEuFhFOGVVM9xf71tTBAqdKBNSk/exec"
 
@@ -200,4 +212,17 @@ INDUSTRY_NAME_BLOCK = {
     "elektrikar_se": ("bravida", "assemblin", "instalco", "elajo", "eitech", "caverion",
                       "vattenfall", "ellevio", "e.on", "eon ", "fortum", "elkedjan",
                       "elon ", "elgiganten", "ahlsell", "elektroskandia"),
+    # Finsko: řetězce a velké skupiny (o webu nerozhoduje provozovna)
+    # a u masáží podniky, kterým nabídka „hieronta ja hyvinvointi“ nepatří.
+    "kvetinarstvi_fi": ("interflora", "plantagen", "prisma", "citymarket",
+                        "k-supermarket", "k-market", "s-market", "lidl", "bauhaus",
+                        "k-rauta", "hautaustoimisto", "hautauspalvelu",
+                        "begravningsbyrå", "begravningsbyra"),
+    "masaze_fi": ("eroottinen", "erotiikka", "tantra", "thai", "fysioterapia",
+                  "fysioterapi", "kiropraktikko", "osteopaatti", "naprapaatti",
+                  "hotelli", "hotel", "kylpylä", "kylpyla", "elixia", "fressi",
+                  "easyfit"),
+    "elektrikar_fi": ("caverion", "bravida", "assemblin", "quattroservices", "consti",
+                      "are oy", "helen oy", "fortum", "caruna", "elenia", "vattenfall",
+                      "gigantti", "onninen", "rexel", "ahlsell", "k-rauta"),
 }

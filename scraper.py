@@ -20,6 +20,8 @@ def _nominatim_params(city: str, market: str = "cz") -> dict:
         return {"q": f"{city}, France", "countrycodes": "fr", "format": "json", "limit": 1}
     if market == "se":
         return {"q": f"{city}, Sverige", "countrycodes": "se", "format": "json", "limit": 1}
+    if market == "fi":
+        return {"q": f"{city}, Suomi", "countrycodes": "fi", "format": "json", "limit": 1}
     return {"q": f"{city}, Czech Republic", "format": "json", "limit": 1}
 
 
@@ -44,6 +46,17 @@ def _get_city_bbox(city: str, market: str = "cz") -> tuple[float, float, float, 
         try:
             from mesta_se import bbox_mesta as _bbox_se
             _bb = _bbox_se(city)
+            if _bb:
+                return _bb
+        except Exception as e:
+            print(f"  ⚠️  Výřez města '{city}' ze seznamu se nepodařil: {e}")
+    if market == "fi":
+        # Finsko stejně: střed města je v cities_list_fi.txt (mesta_fi.py).
+        # Finské obce jsou rozlohou obrovské (Rovaniemi 8 000 km²), Nominatim by
+        # vrátil celou obec. Dotaz níž je záloha pro město mimo seznam.
+        try:
+            from mesta_fi import bbox_mesta as _bbox_fi
+            _bb = _bbox_fi(city)
             if _bb:
                 return _bb
         except Exception as e:
@@ -153,7 +166,7 @@ out body center {limit};
             addr_parts.append(f"{postcode} {city_tag}")
         elif city_tag:
             addr_parts.append(city_tag)
-        addr_parts.append({"sk": "Slovensko", "fr": "France", "se": "Sverige"}.get(market, "Česká republika"))
+        addr_parts.append({"sk": "Slovensko", "fr": "France", "se": "Sverige", "fi": "Suomi"}.get(market, "Česká republika"))
         address = ", ".join(filter(None, addr_parts))
 
         # Telefon
@@ -186,9 +199,9 @@ out body center {limit};
             "lon": lon,
             "city_real": city_tag or city,
         })
-        if market in ("fr", "se") and contact_email:
-            # Francouzský i švédský mail uvádí, odkud adresu máme
-            # (email_template.fr_mentions / se_uppgifter).
+        if market in ("fr", "se", "fi") and contact_email:
+            # Francouzský, švédský i finský mail uvádí, odkud adresu máme
+            # (email_template.fr_mentions / se_uppgifter / fi_tiedot).
             results[-1]["contact_source"] = "osm"
 
         if len(results) >= num_results:
@@ -229,6 +242,10 @@ STOCK_PHOTOS_ALIAS = {
     "elektrikar_se": "elektrikari",
     "kvetinarstvi_se": "kvetinarstvi",
     "masaze_se": "masaze",
+    # Finsko: totéž.
+    "elektrikar_fi": "elektrikari",
+    "kvetinarstvi_fi": "kvetinarstvi",
+    "masaze_fi": "masaze",
 }
 
 
@@ -514,6 +531,9 @@ def _find_contact_urls(html: str, base_url: str, website_domain: str, market: st
     if market == "se":
         # Švédské weby: „Kontakt“ / „Kontakta oss“ / „Om oss“.
         standard_paths = ["/kontakt", "/kontakta-oss", "/om-oss"]
+    if market == "fi":
+        # Finské weby: „Yhteystiedot“ / „Ota yhteyttä“ / „Yritys“.
+        standard_paths = ["/yhteystiedot", "/ota-yhteytta", "/yritys"]
     base = base_url.rstrip("/")
     candidates = [base + path for path in standard_paths]
 
@@ -546,8 +566,8 @@ def scrape_email_from_website(url: str, market: str = "cz") -> str:
     """
     Vybere nejlepší kontaktní email z webu pomocí scoringu.
     Prochází homepage + až 3 kontaktní podstránky.
-    market="fr" / "se": zkouší francouzské / švédské kontaktní cesty; výchozí
-    chování se nemění.
+    market="fr" / "se" / "fi": zkouší francouzské / švédské / finské kontaktní
+    cesty; výchozí chování se nemění.
     """
     if not url:
         return ""
@@ -756,6 +776,9 @@ def discover_website_detail(name: str, city: str = "", fb_url: str = "", phone: 
     if market == "se":
         # Švédsko stejně jako Francie: web se mimo OSM / doménu e-mailu
         # NEDOHLEDÁVÁ (email_template.generate_email_se se pro jistotu omlouvá).
+        return "", "nenalezeno"
+    if market == "fi":
+        # Finsko totéž (email_template.generate_email_fi se pro jistotu omlouvá).
         return "", "nenalezeno"
 
     kandidati = []

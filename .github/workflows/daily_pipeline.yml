@@ -40,6 +40,7 @@ jobs:
           SK_ENABLED: ${{ vars.SK_ENABLED }}
           FR_ENABLED: ${{ vars.FR_ENABLED }}
           SE_ENABLED: ${{ vars.SE_ENABLED }}
+          FI_ENABLED: ${{ vars.FI_ENABLED }}
           ESHOP_ENABLED: ${{ vars.ESHOP_ENABLED }}
         run: |
           set -euo pipefail
@@ -206,6 +207,30 @@ jobs:
               # Vložit za slovenské a francouzské obory (jsou-li), jinak na začátek.
               MATRIX=$(python3 -c "import json,sys; m=json.loads(sys.argv[1]); f=json.loads('['+sys.argv[2]+']'); i=sum(1 for x in m if x.endswith(('_sk','_fr'))); print(json.dumps(m[:i]+f+m[i:], separators=(',',':')))" "$MATRIX" "$SE_OBORY")
             fi
+            # 15. 12. 2026: FINSKO — připravený slot, výchozí stav VYPNUTO.
+            # Zapíná se repo proměnnou FI_ENABLED=true (Settings → Secrets and
+            # variables → Actions → Variables). Bez ní se finský slot nepřidá
+            # a všechno běží jako dřív. Stejné nastavení jako Francie a Švédsko:
+            # každou noc DVA finské obory po nejvýš 7 demech (dohromady 14;
+            # odesílá se nejvýš 10 denně, --fi-daily-cap v send_drafts.yml).
+            # Jdou ZA slovenským, francouzským a švédským slotem a před českými
+            # obory; jejich pořadí ani složení se nemění. Tři obory se střídají
+            # po dvojicích, každý jede 4–5× týdně (dvojice jsou proti Francii
+            # i Švédsku posunuté, ať tentýž obor nejede ve všech zemích pokaždé
+            # ve stejný den).
+            # ⚠️ Každý zahraniční obor má nejvýš 30 minut. Se zapnutým
+            # Slovenskem, Francií, Švédskem i Finskem je to až 4 h před prvním
+            # českým oborem — poslední české obory noci se pak do okna (start
+            # do 03:00 UTC) častěji nevejdou.
+            if [ "${FI_ENABLED:-}" = "true" ]; then
+              case "$(date -u +%u)" in
+                1|4) FI_OBORY='"masaze_fi","elektrikar_fi"' ;;
+                2|5|7) FI_OBORY='"kvetinarstvi_fi","masaze_fi"' ;;
+                *) FI_OBORY='"elektrikar_fi","kvetinarstvi_fi"' ;;
+              esac
+              # Vložit za slovenské, francouzské a švédské obory (jsou-li), jinak na začátek.
+              MATRIX=$(python3 -c "import json,sys; m=json.loads(sys.argv[1]); f=json.loads('['+sys.argv[2]+']'); i=sum(1 for x in m if x.endswith(('_sk','_fr','_se'))); print(json.dumps(m[:i]+f+m[i:], separators=(',',':')))" "$MATRIX" "$FI_OBORY")
+            fi
           fi
           echo "matrix=$MATRIX" >> "$GITHUB_OUTPUT"
           echo "Dnešní odvětví: $MATRIX"
@@ -225,8 +250,8 @@ jobs:
     # E-shopy (jen kampaň „asistent“, bez dem): krátký slot, nejvýš 45 minut.
     # 11. 12. 2026: psycholog také jen 45 minut (v malých obcích už skoro nikoho nenachází).
     # Francouzské obory (*_fr) stejně jako slovenské: nejvýš 30 minut.
-    # Švédské obory (*_se) také.
-    timeout-minutes: ${{ (endsWith(matrix.industry, '_sk') || endsWith(matrix.industry, '_fr') || endsWith(matrix.industry, '_se')) && 30 || ((matrix.industry == 'eshop' || matrix.industry == 'psycholog') && 45 || 90) }}
+    # Švédské (*_se) a finské (*_fi) obory také.
+    timeout-minutes: ${{ (endsWith(matrix.industry, '_sk') || endsWith(matrix.industry, '_fr') || endsWith(matrix.industry, '_fi') || endsWith(matrix.industry, '_se')) && 30 || ((matrix.industry == 'eshop' || matrix.industry == 'psycholog') && 45 || 90) }}
     strategy:
       fail-fast: false
       max-parallel: 1
@@ -275,8 +300,8 @@ jobs:
       - name: Nainstaluj Chromium pro Playwright
         # Slovenské obory Firmy.cz nepoužívají (main.py ho pro *_sk přeskočí),
         # Chromium tedy nepotřebují — ušetří to pár minut z krátkého slotu.
-        # Francouzské obory (*_fr) také ne. Švédské (*_se) jedou jen z OSM.
-        if: ${{ !endsWith(matrix.industry, '_sk') && !endsWith(matrix.industry, '_fr') && !endsWith(matrix.industry, '_se') }}
+        # Francouzské obory (*_fr) také ne. Švédské (*_se) a finské (*_fi) jedou jen z OSM.
+        if: ${{ !endsWith(matrix.industry, '_sk') && !endsWith(matrix.industry, '_fr') && !endsWith(matrix.industry, '_se') && !endsWith(matrix.industry, '_fi') }}
         # firmy_scraper.py jede přes playwright.chromium – bez tohohle kroku
         # padá na "No module named 'playwright'" a Firmy.cz se přeskočí.
         # A protože OSM skoro nemá e-maily, znamená to nula použitelných leadů.
@@ -326,6 +351,9 @@ jobs:
             'elektrikar_se':   ('elektrikar-se',   'demos-elektrikar-se'),
             'kvetinarstvi_se': ('kvetinarstvi-se', 'demos-kvetinarstvi-se'),
             'masaze_se':       ('masaze-se',       'demos-masaze-se'),
+            'elektrikar_fi':   ('elektrikar-fi',   'demos-elektrikar-fi'),
+            'kvetinarstvi_fi': ('kvetinarstvi-fi', 'demos-kvetinarstvi-fi'),
+            'masaze_fi':       ('masaze-fi',       'demos-masaze-fi'),
             'eshop':        None,
           }
           industry = '${{ matrix.industry }}'
@@ -353,7 +381,11 @@ jobs:
           # vypnuto — viz úvod katalog_fr.py (robots.txt na data.ademe.fr).
           FR_RGE_ENABLED: ${{ vars.FR_RGE_ENABLED }}
         run: |
-          if [[ "${{ matrix.industry }}" == *_se ]]; then
+          if [[ "${{ matrix.industry }}" == *_fi ]]; then
+            # Finsko: stejně malý objem jako Francie a Švédsko (nová schránka
+            # se zahřívá ~10 maily denně). Dva obory za noc po nejvýš 7 demech.
+            python3 run_all_cities.py --industry ${{ matrix.industry }} --target 5 --max-total 7
+          elif [[ "${{ matrix.industry }}" == *_se ]]; then
             # Švédsko: stejně malý objem jako Francie (nová schránka se
             # zahřívá ~10 maily denně). Dva obory za noc po nejvýš 7 demech.
             python3 run_all_cities.py --industry ${{ matrix.industry }} --target 5 --max-total 7
@@ -414,6 +446,8 @@ jobs:
             'masaze_fr':'demos-masaze-fr',
             'elektrikar_se':'demos-elektrikar-se','kvetinarstvi_se':'demos-kvetinarstvi-se',
             'masaze_se':'demos-masaze-se',
+            'elektrikar_fi':'demos-elektrikar-fi','kvetinarstvi_fi':'demos-kvetinarstvi-fi',
+            'masaze_fi':'demos-masaze-fi',
             'eshop': None,
           }
           d = DIRS[industry]
@@ -477,6 +511,8 @@ jobs:
             'masaze_fr':'demos-masaze-fr',
             'elektrikar_se':'demos-elektrikar-se','kvetinarstvi_se':'demos-kvetinarstvi-se',
             'masaze_se':'demos-masaze-se',
+            'elektrikar_fi':'demos-elektrikar-fi','kvetinarstvi_fi':'demos-kvetinarstvi-fi',
+            'masaze_fi':'demos-masaze-fi',
             'eshop': None,
           }
           d = DIRS[industry]

@@ -204,8 +204,64 @@ def t_zapojeni():
     ok(set(k.KATALOG_FR_ZDROJE) == {"elektrikar_fr"}, "katalog s e-maily má jen elektrikář")
 
 
+def t_mail_fr():
+    """15. 12. 2026: francouzský první mail má stavbu českého mailu, nikde
+    nezmiňuje Česko ani české weby a nenabízí hovor. Totéž připomínky."""
+    import config
+    from email_template import generate_email, generate_followup_fr
+    zakazane = re.compile(r"tchèque|Tchéqu|Česk|Čech|Tšek|Tjeck|Czech|\.cz\b|appel téléphonique|vous appeler|"
+                          r"par téléphone|un appel|visio", re.I)
+    castka = re.compile(r"€|\bkr\b|Kč|\bEUR\b|\bSEK\b|249|349|3\s?990")
+    demo = "https://strankyprovas.github.io/elektrikar-fr/elec-martin/"
+    ok(config.FR_SENDER_LEGAL == "StránkyProVás, IČO 23572400", "mail FR: právní identita odesílatele bez názvu země")
+    pro = {"elektrikar_fr": "pour les électriciens", "kvetinarstvi_fr": "pour les fleuristes",
+           "masaze_fr": "pour les praticiens en massage bien-être"}
+    for obor, pour_qui in pro.items():
+        f = {"name": "Martin Services", "email": "contact@martin-test.fr", "website": "", "category": "bez_webu",
+             "industry": obor, "slug": "martin", "contact_source": "osm"}
+        m = generate_email(f, demo_url=demo, city="Angers")
+        telo, html = m["body"], m["html_body"]
+        ok(m["framing"] == "fr" and m["subject"] == "Martin Services – je vous ai préparé une maquette de site internet",
+           f"mail FR {obor}: předmět a framing")
+        ok(telo.startswith("Bonjour,\n\nJe m'appelle Matyáš et, avec mon ami Kryštof, nous créons depuis plusieurs "
+                           f"années des sites internet modernes {pour_qui}. Je me suis intéressé à Martin Services à Angers"),
+           f"mail FR {obor}: úvod bez země")
+        ok("(Je n'ai trouvé aucun site internet à votre nom." in telo, f"mail FR {obor}: omluva v závorce")
+        podstranka = "https://sitespourvous.fr/masaze/" if obor == "masaze_fr" else "https://sitespourvous.fr/sluzby/"
+        poradi = [telo.find(x) for x in ("Ce qui pose problème aujourd'hui\n• ", "Comment nous allons y remédier\n• ",
+                                         "Ce que cela vous apportera\n• ", f"\n→ {demo}\n",
+                                         "Je vous en dirai plus avec plaisir : il suffit de répondre à cet e-mail.",
+                                         podstranka, "Bien cordialement,", "Vous recevez ce message parce que")]
+        ok(-1 not in poradi and poradi == sorted(poradi), f"mail FR {obor}: stavba jako u českého mailu: {poradi}")
+        ok(telo.count("\n• ") >= 9 and "<strong>Comment nous allons y remédier</strong>" in html,
+           f"mail FR {obor}: odrážky a nadpisy")
+        ok(f'href="{demo}"' in html and f'href="{podstranka}"' in html, f"mail FR {obor}: odkazy jako anchor")
+        ok("répondez simplement « STOP »" in telo and "(StránkyProVás, IČO 23572400)" in telo
+           and "sur la carte publique OpenStreetMap" in telo, f"mail FR {obor}: povinná patička")
+        for co, text in (("tělo", telo), ("html", html), ("předmět", m["subject"])):
+            ok(not castka.search(text), f"mail FR {obor}: {co} obsahuje částku: {castka.findall(text)}")
+            ok(not zakazane.search(text), f"mail FR {obor}: {co} zmiňuje Česko, českou doménu nebo hovor: {zakazane.findall(text)}")
+        ok("<img" not in html and "pixel" not in html.lower(), f"mail FR {obor}: bez sledovacího pixelu")
+    web = {"name": "Martin Services", "website": "https://www.martin-services.fr/", "category": "spatny_web",
+           "industry": "elektrikar_fr", "contact_source": "web"}
+    bez = generate_email(web, demo_url=demo, city="Angers")["body"]
+    ok("J'ai regardé votre site martin-services.fr et je me suis dit" in bez
+       and "Ce qui compte aujourd'hui pour un site\n• " in bez and "n'est pas vraiment adapté aux téléphones" not in bez,
+       "mail FR špatný web bez nálezů: jen obecné věty")
+    s_nalezem = generate_email(dict(web, reasons=["❌ Chybí viewport meta tag"]), demo_url=demo, city="Angers")["body"]
+    ok("le site martin-services.fr n'est pas vraiment adapté aux téléphones" in s_nalezem
+       and "Ce qui pose problème aujourd'hui" in s_nalezem, "mail FR špatný web s nálezem: tvrzení o mobilu")
+    ok(not zakazane.search(bez) and not zakazane.search(s_nalezem), "mail FR špatný web: Česko / .cz / hovor")
+    ok(not castka.search(bez) and not castka.search(s_nalezem), "mail FR špatný web: částka")
+    for final in (False, True):
+        _, plain, html = generate_followup_fr("Martin Services", demo, final=final, source="osm")
+        ok(not zakazane.search(plain) and not zakazane.search(html), f"připomínka FR (final={final}): Česko / .cz / hovor")
+        ok(not castka.search(plain) and not castka.search(html), f"připomínka FR (final={final}): částka")
+        ok("(StránkyProVás, IČO 23572400)" in plain, f"připomínka FR (final={final}): identita odesílatele")
+
+
 if __name__ == "__main__":
-    for fn in (t_mesta, t_nazvy, t_filtry, t_parse, t_hledani, t_zapojeni):
+    for fn in (t_mesta, t_nazvy, t_filtry, t_parse, t_hledani, t_zapojeni, t_mail_fr):
         try:
             fn()
         except Exception as e:

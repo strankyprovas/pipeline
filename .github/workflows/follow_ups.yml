@@ -95,6 +95,17 @@ jobs:
           M365_SE_USER: kontakt@hemsidorfordig.se
           M365_SE_PASSWORD: ${{ secrets.M365_SE_PASSWORD }}
           M365_SE_REPLY_TO: ''
+          # 15. 12. 2026: FINSKO — připomínky z finské schránky
+          # (followups_fi.py). Stejná pravidla jako u Francie a Švédska:
+          # posílají se JEN když jsou OBĚ repo proměnné FI_ENABLED
+          # i FI_FOLLOWUPS_ENABLED rovny true a existuje secret
+          # M365_FI_PASSWORD. Bez nich se nestane nic — viz úvod
+          # followups_fi.py, co musí platit před zapnutím.
+          FI_ENABLED: ${{ vars.FI_ENABLED }}
+          FI_FOLLOWUPS_ENABLED: ${{ vars.FI_FOLLOWUPS_ENABLED }}
+          M365_FI_USER: info@verkkosivutsinulle.fi
+          M365_FI_PASSWORD: ${{ secrets.M365_FI_PASSWORD }}
+          M365_FI_REPLY_TO: ''
         run: |
           set -euo pipefail
           FLAGS="--days 5 --max-days 30 --limit $LIMIT --delay 45 --reply-window-days $WINDOW"

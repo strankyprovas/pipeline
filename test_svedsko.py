@@ -116,7 +116,7 @@ def t_trh():
     ok(config.SE_SENDER_EMAIL == SCHRANKA, "odesílací schránka Švédska")
     ok(config.SE_SENDER_COMPANY == "Hemsidor för dig", "značka Švédska")
     ok(config.SE_SENDER_WEBSITE == "https://hemsidorfordig.se", "web Švédska")
-    ok("23572400" in config.SE_SENDER_LEGAL and "Tjeckien" in config.SE_SENDER_LEGAL, "právní identita odesílatele")
+    ok(config.SE_SENDER_LEGAL == "StránkyProVás, IČO 23572400", "právní identita odesílatele (bez názvu země)")
 
 
 # ── 2. Šablony a generátor ───────────────────────────────────────────────────
@@ -193,23 +193,29 @@ def t_adresy():
 
 
 # ── 4. Maily ─────────────────────────────────────────────────────────────────
+# 15. 12. 2026: cena v zahraničních mailech není (jako v českém mailu).
+BEZ_CASTKY = re.compile(r"€|\bkr\b|Kč|\bEUR\b|\bSEK\b|249|349|3\s?990")
+
+
 def t_maily():
     import email_template as et
     from email_template import generate_email, generate_followup_se
     from industries import get_industry
 
     def zaklad(text, co):
-        ok("3 990 kr per år" in text or "sista mejl" in text, f"{co}: chybí cena 3 990 kr per år")
-        ok("349" not in text and "€" not in text and "Kč" not in text, f"{co}: cizí cena")
+        ok(not BEZ_CASTKY.search(text), f"{co}: v mailu nemá být žádná částka: {BEZ_CASTKY.findall(text)}")
         ok("Matyáš Vrba" in text and "Hemsidor för dig" in text, f"{co}: chybí odesílatel")
-        ok("StránkyProVás, Tjeckien, IČO 23572400" in text, f"{co}: chybí právní identita odesílatele")
+        ok("(StránkyProVás, IČO 23572400)" in text and "Tjeckien" not in text and "tjeckisk" not in text.lower(),
+           f"{co}: právní identita odesílatele bez názvu země")
         ok(SCHRANKA in text and "https://hemsidorfordig.se" in text, f"{co}: chybí adresa a web odesílatele")
         ok("Svara STOPP" in text and f"skriv till {SCHRANKA}" in text, f"{co}: chybí odhlášení (STOPP + adresa)")
         ok("Du får det här mejlet eftersom" in text, f"{co}: chybí zdroj adresy")
         ok(text.startswith("Hej,"), f"{co}: oslovení")
-        ok("—" not in text and "\n- " not in text and "•" not in text, f"{co}: pomlčky / odrážky")
+        ok("—" not in text and "\n- " not in text, f"{co}: pomlčky")
+        ok(".cz" not in text and not re.search(r"\b(telefonsamtal|kort samtal|ett samtal|ringa|ringer)\b", text.lower()),
+           f"{co}: česká doména nebo nabídka hovoru")
         ok(" Ni " not in text and " Er " not in text, f"{co}: vykání")
-        ok(not CESKE_ZNAKY.search(text.replace("Matyáš", "").replace("StránkyProVás", "").replace("IČO", "")),
+        ok(not CESKE_ZNAKY.search(text.replace("Matyáš", "").replace("Kryštof", "").replace("StránkyProVás", "").replace("IČO", "")),
            f"{co}: české znaky v textu")
         ok(not FR_ZNAKY.search(text) and not FR_SLOVA.search(text), f"{co}: francouzština v textu")
         ok("+420" not in text and "797" not in text, f"{co}: telefon v mailu být nemá")
@@ -221,22 +227,35 @@ def t_maily():
         ok(m["framing"] == "se" and m["ab_variant"] == "se", f"{o}: framing")
         zaklad(m["body"], f"{o} první mail")
         ok(DEMO in m["body"] and f'href="{DEMO}"' in m["html_body"], f"{o}: odkaz na ukázku")
-        ok("i Västerås med omnejd" in m["body"], f"{o}: město v textu")
-        ok(get_industry(o)["se_references"] in m["body"], f"{o}: reference")
+        ok(f"Jag tittade på {FIRMA['name']} i Västerås och" in m["body"], f"{o}: název a město v úvodu")
+        ok(get_industry(o)["se_references"] not in m["body"], f"{o}: v mailu nemají být české reference")
+        ok(f"gjort moderna hemsidor åt {get_industry(o)['se_for_vem']}." in m["body"], f"{o}: úvod bez země")
+        poradi = [m["body"].find(x) for x in ("Vad som är problemet i dag\n• ", "Så löser vi det\n• ",
+                                              "Vad du får ut av det\n• ", f"\n→ {DEMO}\n",
+                                              "Jag berättar gärna mer.", "https://hemsidorfordig.se/")]
+        ok(-1 not in poradi and poradi == sorted(poradi), f"{o}: stavba mailu jako u českého: {poradi}")
+        ok(m["body"].count("\n• ") >= 9, f"{o}: odrážky problém / řešení / přínos")
+        ok("<strong>Så löser vi det</strong>" in m["html_body"], f"{o}: nadpisy v HTML")
         ok("på den öppna kartan OpenStreetMap" in m["body"], f"{o}: zdroj adresy OSM")
-        ok("3 990 kr per år" in m["html_body"] and "Svara STOPP" in m["html_body"]
-           and "Avsändare: Matyáš Vrba" in m["html_body"], f"{o}: HTML verze nemá cenu / odhlášení / odesílatele")
+        ok(not BEZ_CASTKY.search(m["html_body"]) and "Svara STOPP" in m["html_body"]
+           and "Avsändare: Matyáš Vrba" in m["html_body"], f"{o}: HTML verze: částka / odhlášení / odesílatel")
         ok("pixel" not in m["html_body"].lower() and "<img" not in m["html_body"], f"{o}: v mailu nemá být pixel")
     # varianta „špatný web“ a zdroj „web“
     m = generate_email(dict(FIRMA, category="spatny_web", website="https://www.elfirma-lindqvist.se/",
                             contact_source="web"), demo_url=DEMO, city="Västerås")
     ok(m["subject"].endswith("– jag har gjort ett förslag på ny hemsida"), f"předmět (špatný web): {m['subject']}")
-    ok("tittade på hemsidan elfirma-lindqvist.se." in m["body"], "špatný web: doména v textu")
+    ok("Jag tittade på din hemsida elfirma-lindqvist.se och" in m["body"], "špatný web: doména v textu")
+    ok("Vad som räknas för en hemsida i dag\n• " in m["body"] and "inte helt anpassad för mobilen" not in m["body"],
+       "špatný web bez nálezů: jen obecné věty")
+    mm = generate_email(dict(FIRMA, category="spatny_web", website="https://www.elfirma-lindqvist.se/",
+                             reasons=["❌ Chybí viewport meta tag"]), demo_url=DEMO, city="Västerås")
+    ok("hemsidan elfirma-lindqvist.se är inte helt anpassad för mobilen" in mm["body"]
+       and "Vad som är problemet i dag" in mm["body"], "špatný web s nálezem: tvrzení o mobilu")
     ok("på företagets hemsida" in m["body"], "špatný web: zdroj adresy web")
     zaklad(m["body"], "špatný web")
     # bez města a s neznámým zdrojem
     m = generate_email(dict(FIRMA, contact_source=""), demo_url=DEMO, city="")
-    ok("letade efter elektriker hittade jag" in m["body"], "věta bez města")
+    ok(f"Jag tittade på {FIRMA['name']} och tänkte" in m["body"], "věta bez města")
     ok("i offentliga källor" in m["body"], "obecný zdroj adresy")
     # připomínky
     for final in (False, True):
@@ -247,10 +266,10 @@ def t_maily():
         ok(DEMO in plain and f'href="{DEMO}"' in html, f"{co}: odkaz na ukázku")
     ok("ligger kvar" in generate_followup_se("X", DEMO)[0], "předmět 1. připomínky")
     ok("sista mejlet" in generate_followup_se("X", DEMO, final=True)[0], "předmět poslední zprávy")
-    ok("3 990 kr per år" in generate_followup_se("X", DEMO)[1], "1. připomínka má připomenout cenu")
+    ok(not BEZ_CASTKY.search(generate_followup_se("X", DEMO)[1]), "1. připomínka nemá uvádět cenu")
     # francouzský a český mail beze změny trhu
     fr = generate_email(dict(FIRMA, industry="elektrikar_fr"), demo_url=DEMO, city="Angers")
-    ok(fr["framing"] == "fr" and "349 €" in fr["body"] and "3 990" not in fr["body"], "francouzský mail se změnil")
+    ok(fr["framing"] == "fr" and fr["body"].startswith("Bonjour,") and "hemsid" not in fr["body"], "francouzský mail se změnil")
     ok(et.se_subject("X", "bez_webu") != et.fr_subject("X", "bez_webu"), "předměty trhů se musí lišit")
 
 
@@ -263,7 +282,7 @@ def t_ai_a_draft():
         m = ai_email.generate_ai_email(dict(FIRMA), demo_url=DEMO, city="Västerås")
     finally:
         ai_email.ANTHROPIC_API_KEY = stary
-    ok(m["framing"] == "se" and "3 990 kr per år" in m["body"], "AI personalizace má být pro Švédsko vypnutá")
+    ok(m["framing"] == "se" and "Så löser vi det" in m["body"], "AI personalizace má být pro Švédsko vypnutá")
     msg = build_draft_message(FIRMA["email"], m["subject"], m["body"], m["html_body"], market="se")
     ok(msg["X-SPV-Market"] == "se", "draft má nést hlavičku trhu se")
     ok(msg["Reply-To"] is None, "švédský draft nemá mít české Reply-To")
@@ -619,7 +638,7 @@ def t_hledani():
     # main.py: žádný katalog pro Švédsko, zdroj adresy se nese dál
     src = _zdroj("main.py")
     ok('elif market == "se":' in src and "katalog_se" not in src, "Švédsko nemá mít katalogový zdroj")
-    ok('if market in ("fr", "se"):\n            row["contact_source"] = contact_source' in src, "contact_source pro Švédsko")
+    ok('if market in ("fr", "se", "fi"):\n            row["contact_source"] = contact_source' in src, "contact_source pro Švédsko")
     ok(not os.path.exists(os.path.join(ROOT, "katalog_se.py")), "katalog_se.py vzniknout neměl")
 
 
@@ -649,7 +668,7 @@ def t_workflow():
         ok(all(4 <= p <= 5 for p in pocty.values()), f"každý obor 4–5× týdně: {pocty}")
     ok("endsWith(matrix.industry, '_se')) && 30" in wf, "švédské obory mají mít nejvýš 30 minut")
     ok("!endsWith(matrix.industry, '_se')" in wf, "švédské obory nepotřebují Chromium")
-    ok('== *_se ]]; then' in wf and wf.count("--target 5 --max-total 7") == 3, "švédský slot po 7 demech")
+    ok('== *_se ]]; then' in wf and wf.count("--target 5 --max-total 7") == 4, "švédský slot po 7 demech")
     ok("x.endswith(('_sk','_fr'))" in wf, "švédské obory se řadí za slovenské a francouzské")
     # vložení do matice (stejný výraz jako ve workflow)
     import json
@@ -670,7 +689,7 @@ def t_workflow():
        "test_dorucitelnosti.yml: vstup jen_se")
     ok('"--jen-se"' in _zdroj("test_dorucitelnosti.py"), "test_dorucitelnosti.py: přepínač --jen-se")
     oz = _zdroj(".github/workflows/odpoved_zeme.yml")
-    ok("options: [fr, sk, se]" in oz and "M365_SE_PASSWORD: ${{ secrets.M365_SE_PASSWORD }}" in oz,
+    ok("options: [fr, sk, se, fi]" in oz and "M365_SE_PASSWORD: ${{ secrets.M365_SE_PASSWORD }}" in oz,
        "odpoved_zeme.yml: volba se")
     for soubor in (".github/workflows/daily_pipeline.yml", ".github/workflows/send_drafts.yml",
                    ".github/workflows/follow_ups.yml"):

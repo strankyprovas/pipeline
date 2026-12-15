@@ -100,6 +100,10 @@ INDUSTRY_DEMOS_DIR = {
     "elektrikar_se": os.path.join(BASE_DIR, "demos-elektrikar-se"),
     "kvetinarstvi_se": os.path.join(BASE_DIR, "demos-kvetinarstvi-se"),
     "masaze_se": os.path.join(BASE_DIR, "demos-masaze-se"),
+    # 15. 12. 2026: Finsko — repa strankyprovas/elektrikar-fi, kvetinarstvi-fi, masaze-fi
+    "elektrikar_fi": os.path.join(BASE_DIR, "demos-elektrikar-fi"),
+    "kvetinarstvi_fi": os.path.join(BASE_DIR, "demos-kvetinarstvi-fi"),
+    "masaze_fi": os.path.join(BASE_DIR, "demos-masaze-fi"),
     # 4. 12. 2026: obor `eshop` tu záměrně NENÍ — má jen kampaň „asistent“,
     # demo se pro něj nikdy nevyrábí a žádný demo repozitář nemá (kampan.py).
 }
@@ -132,6 +136,9 @@ INDUSTRY_PAGES_URL = {
     "elektrikar_se": "https://strankyprovas.github.io/elektrikar-se",
     "kvetinarstvi_se": "https://strankyprovas.github.io/kvetinarstvi-se",
     "masaze_se": "https://strankyprovas.github.io/masaze-se",
+    "elektrikar_fi": "https://strankyprovas.github.io/elektrikar-fi",
+    "kvetinarstvi_fi": "https://strankyprovas.github.io/kvetinarstvi-fi",
+    "masaze_fi": "https://strankyprovas.github.io/masaze-fi",
 }
 
 DEMOS_DIR = os.path.join(BASE_DIR, "demos")   # default (restaurace)
@@ -246,6 +253,9 @@ def process_restaurants(city="Praha", target=5, used_domains: set | None = None,
             # Švédsko: žádný katalog, kontakty jen z OSM (záměrně; viz zadání
             # větve — veřejný rejstřík s e-maily, který by šlo slušně číst, není).
             pass
+        elif market == "fi":
+            # Finsko stejně jako Švédsko: žádný katalog, kontakty jen z OSM.
+            pass
         else:
             # Slovenská obdoba Firmy.cz: Zlaté stránky (katalog_sk.py), stejný tvar dat.
             try:
@@ -267,7 +277,7 @@ def process_restaurants(city="Praha", target=5, used_domains: set | None = None,
         traceback.print_exc()
 
     _katalog = {"cz": "Firmy.cz", "fr": "katalog FR"}.get(market, "Zlaté stránky")
-    if market == "se":
+    if market in ("se", "fi"):
         print(f"  Celkem {len(places)} podniků k prověření (jen OSM)\n", flush=True)
     else:
         print(f"  Celkem {len(places)} podniků k prověření (OSM + {_katalog})\n", flush=True)
@@ -335,10 +345,10 @@ def process_restaurants(city="Praha", target=5, used_domains: set | None = None,
         # 1. Hledej email – různé zdroje podle toho co máme
         email = ""
         fb_page_url = place.get("facebook", "")  # Facebook přímo z OSM tagů
-        # Odkud e-mail je (Francie a Švédsko: mail to příjemci říká).
+        # Odkud e-mail je (Francie, Švédsko a Finsko: mail to příjemci říká).
         contact_source = place.get("contact_source", "")
-        if market in ("fr", "se"):
-            # Francie i Švédsko: Facebook roboty blokuje → nečteme ho vůbec
+        if market in ("fr", "se", "fi"):
+            # Francie, Švédsko i Finsko: Facebook roboty blokuje → nečteme ho vůbec
             # a ruční kontakty „přes Facebook“ nezakládáme.
             fb_page_url = ""
             if website and _is_facebook_url(website):
@@ -362,7 +372,7 @@ def process_restaurants(city="Praha", target=5, used_domains: set | None = None,
             elif website:
                 # Normální web – homepage + kontaktní podstránky
                 email = scrape_email_from_website(
-                    website, **({"market": market} if market in ("fr", "se") else {}))
+                    website, **({"market": market} if market in ("fr", "se", "fi") else {}))
                 if email:
                     print(f"  📧 Email z webu: {email}")
                     contact_source = "web"
@@ -460,6 +470,10 @@ def process_restaurants(city="Praha", target=5, used_domains: set | None = None,
             # švédské freemaily a adresy od operátorů (telia.com, bredband.net…)
             from mesta_se import SE_FREEMAILY
             _SHARED_DOMAINS = _SHARED_DOMAINS | SE_FREEMAILY
+        if market == "fi":
+            # finské freemaily a adresy od operátorů (elisanet.fi, kolumbus.fi…)
+            from mesta_fi import FI_FREEMAILY
+            _SHARED_DOMAINS = _SHARED_DOMAINS | FI_FREEMAILY
         email_domain = email.split("@")[1].lower()
         if email_domain not in _SHARED_DOMAINS:
             if email_domain in used_domains:
@@ -533,6 +547,9 @@ def process_restaurants(city="Praha", target=5, used_domains: set | None = None,
             if market == "se":
                 from mesta_se import SE_FREEMAILY
                 _FREE_DOMAINS = _FREE_DOMAINS | SE_FREEMAILY
+            if market == "fi":
+                from mesta_fi import FI_FREEMAILY
+                _FREE_DOMAINS = _FREE_DOMAINS | FI_FREEMAILY
             email_domain_check = email.split("@")[1].lower() if "@" in email else ""
             if email_domain_check and email_domain_check not in _FREE_DOMAINS:
                 # Custom doména → velká šance, že doménové jméno = jejich web
@@ -608,7 +625,7 @@ def process_restaurants(city="Praha", target=5, used_domains: set | None = None,
             "demo_path": "",
             "industry": industry,
         }
-        if market in ("fr", "se"):
+        if market in ("fr", "se", "fi"):
             row["contact_source"] = contact_source
 
         # 4. Která kampaň (kampan.py):

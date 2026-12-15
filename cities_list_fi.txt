@@ -1,0 +1,178 @@
+# Finská města pro obory *_fi (run_all_cities.py), největší první.
+# Na začátku velká města (Helsinki, Espoo, Tampere, Vantaa, Oulu, Turku…), pak
+# města a větší obce zhruba do 5 000 obyvatel. Předměstí srostlá s velkými městy
+# (Kauniainen, Kaarina, Raisio, Pirkkala, Hollola, Ulvila) v seznamu nejsou,
+# Espoo a Vantaa ano. U obcí, jejichž centrum se jmenuje jinak, míří souřadnice
+# na hlavní sídlo (Vihti → Nummela, Akaa → Toijala, Asikkala → Vääksy,
+# Sastamala → Vammala, Janakkala → Turenki, Mänttä-Vilppula → Mänttä,
+# Tuusula → Hyrylä, Sipoo → Nikkilä).
+# Názvy jsou finské i u dvojjazyčných měst (Turku, Vaasa, Porvoo, Kokkola…).
+# Obce se švédskojazyčnou většinou (Raasepori, Parainen, Pietarsaari, Närpiö,
+# Uusikaarlepyy, Kristiinankaupunki, Mustasaari…) a Ålandy (úředně jen švédsky)
+# v seznamu záměrně NEJSOU: finský mail by tam nebyl na místě.
+# Formát řádku:  Město;zeměpisná šířka;zeměpisná délka;maakunta
+# Souřadnice středu města slouží hledání v okolí (OSM výřez ±7 km, mesta_fi.py),
+# takže se neptáme Nominatimu: ten by pro název vrátil celou obec (finské obce
+# mají stovky až tisíce km²).
+# ⚠️ Souřadnice jsou zapsané ručně a 15. 12. 2026 porovnané s Nominatimem
+# (všechny do 4 km od jeho bodu, kromě čtyř obcí výše, kde záměrně míří na
+# hlavní sídlo). Pořadí podle velikosti je přibližné (počet obyvatel obce
+# zaokrouhleně, z hlavy), ne z úředního zdroje. Řádek bez souřadnic (jen název)
+# se bere také a dohledá se přes Nominatim.
+# Pozici v seznamu drží state/<obor>.txt.
+Helsinki;60.1699;24.9384;Uusimaa
+Espoo;60.2055;24.6559;Uusimaa
+Tampere;61.4978;23.7610;Pirkanmaa
+Vantaa;60.2934;25.0378;Uusimaa
+Oulu;65.0121;25.4651;Pohjois-Pohjanmaa
+Turku;60.4518;22.2666;Varsinais-Suomi
+Jyväskylä;62.2415;25.7209;Keski-Suomi
+Kuopio;62.8924;27.6770;Pohjois-Savo
+Lahti;60.9827;25.6612;Päijät-Häme
+Pori;61.4851;21.7974;Satakunta
+Kouvola;60.8679;26.7042;Kymenlaakso
+Joensuu;62.6010;29.7636;Pohjois-Karjala
+Lappeenranta;61.0587;28.1887;Etelä-Karjala
+Hämeenlinna;60.9959;24.4643;Kanta-Häme
+Vaasa;63.0951;21.6165;Pohjanmaa
+Seinäjoki;62.7903;22.8403;Etelä-Pohjanmaa
+Rovaniemi;66.5039;25.7294;Lappi
+Mikkeli;61.6886;27.2723;Etelä-Savo
+Porvoo;60.3932;25.6653;Uusimaa
+Salo;60.3833;23.1333;Varsinais-Suomi
+Kotka;60.4664;26.9458;Kymenlaakso
+Kokkola;63.8385;23.1307;Keski-Pohjanmaa
+Hyvinkää;60.6333;24.8667;Uusimaa
+Lohja;60.2486;24.0653;Uusimaa
+Järvenpää;60.4737;25.0899;Uusimaa
+Kirkkonummi;60.1236;24.4385;Uusimaa
+Rauma;61.1272;21.5113;Satakunta
+Nurmijärvi;60.4641;24.8073;Uusimaa
+Tuusula;60.4028;25.0292;Uusimaa
+Kajaani;64.2273;27.7285;Kainuu
+Kerava;60.4034;25.1050;Uusimaa
+Savonlinna;61.8699;28.8800;Etelä-Savo
+Nokia;61.4777;23.5098;Pirkanmaa
+Ylöjärvi;61.5563;23.5961;Pirkanmaa
+Kangasala;61.4640;24.0654;Pirkanmaa
+Vihti;60.3333;24.3333;Uusimaa
+Riihimäki;60.7377;24.7773;Kanta-Häme
+Imatra;61.1719;28.7527;Etelä-Karjala
+Raahe;64.6847;24.4792;Pohjois-Pohjanmaa
+Sastamala;61.3417;22.9083;Pirkanmaa
+Lempäälä;61.3137;23.7524;Pirkanmaa
+Tornio;65.8481;24.1466;Lappi
+Iisalmi;63.5592;27.1903;Pohjois-Savo
+Kemi;65.7364;24.5636;Lappi
+Valkeakoski;61.2642;24.0314;Pirkanmaa
+Mäntsälä;60.6360;25.3194;Uusimaa
+Sipoo;60.3771;25.2690;Uusimaa
+Varkaus;62.3153;27.8731;Pohjois-Savo
+Siilinjärvi;63.0750;27.6603;Pohjois-Savo
+Hamina;60.5697;27.1981;Kymenlaakso
+Jämsä;61.8639;25.1903;Keski-Suomi
+Naantali;60.4674;22.0243;Varsinais-Suomi
+Lieto;60.5033;22.4572;Varsinais-Suomi
+Heinola;61.2028;26.0319;Päijät-Häme
+Äänekoski;62.6014;25.7292;Keski-Suomi
+Pieksämäki;62.3000;27.1333;Etelä-Savo
+Laukaa;62.4142;25.9528;Keski-Suomi
+Akaa;61.1670;23.8680;Pirkanmaa
+Forssa;60.8146;23.6215;Kanta-Häme
+Janakkala;60.9167;24.6333;Kanta-Häme
+Orimattila;60.8042;25.7333;Päijät-Häme
+Kempele;64.9131;25.5083;Pohjois-Pohjanmaa
+Loimaa;60.8500;23.0500;Varsinais-Suomi
+Kuusamo;65.9667;29.1833;Pohjois-Pohjanmaa
+Uusikaupunki;60.8004;21.4084;Varsinais-Suomi
+Kauhava;63.1014;23.0639;Etelä-Pohjanmaa
+Ylivieska;64.0722;24.5375;Pohjois-Pohjanmaa
+Kurikka;62.6167;22.4000;Etelä-Pohjanmaa
+Lapua;62.9708;23.0069;Etelä-Pohjanmaa
+Loviisa;60.4568;26.2250;Uusimaa
+Kontiolahti;62.7667;29.8500;Pohjois-Karjala
+Nastola;60.9478;25.9292;Päijät-Häme
+Haukipudas;65.1764;25.3536;Pohjois-Pohjanmaa
+Kalajoki;64.2597;23.9486;Pohjois-Pohjanmaa
+Kankaanpää;61.8042;22.3944;Satakunta
+Liperi;62.5333;29.3833;Pohjois-Karjala
+Alavus;62.5861;23.6194;Etelä-Pohjanmaa
+Kauhajoki;62.4319;22.1764;Etelä-Pohjanmaa
+Ilmajoki;62.7319;22.5806;Etelä-Pohjanmaa
+Paimio;60.4570;22.6869;Varsinais-Suomi
+Lieksa;63.3167;30.0167;Pohjois-Karjala
+Nivala;63.9292;24.9611;Pohjois-Pohjanmaa
+Huittinen;61.1764;22.6986;Satakunta
+Muurame;62.1292;25.6736;Keski-Suomi
+Sotkamo;64.1333;28.3833;Kainuu
+Liminka;64.8097;25.4153;Pohjois-Pohjanmaa
+Masku;60.5708;22.1000;Varsinais-Suomi
+Alajärvi;63.0000;23.8167;Etelä-Pohjanmaa
+Kitee;62.0986;30.1375;Pohjois-Karjala
+Leppävirta;62.4917;27.7875;Pohjois-Savo
+Saarijärvi;62.7056;25.2569;Keski-Suomi
+Keuruu;62.2583;24.7069;Keski-Suomi
+Mänttä-Vilppula;62.0297;24.6231;Pirkanmaa
+Hämeenkyrö;61.6386;23.1961;Pirkanmaa
+Eura;61.1306;22.1333;Satakunta
+Orivesi;61.6772;24.3569;Pirkanmaa
+Nurmes;63.5444;29.1389;Pohjois-Karjala
+Joutseno;61.1167;28.5000;Etelä-Karjala
+Hanko;59.8236;22.9681;Uusimaa
+Karkkila;60.5347;24.2097;Uusimaa
+Somero;60.6297;23.5142;Varsinais-Suomi
+Laitila;60.8786;21.6933;Varsinais-Suomi
+Laihia;62.9764;22.0119;Pohjanmaa
+Muhos;64.8069;25.9936;Pohjois-Pohjanmaa
+Ii;65.3167;25.3722;Pohjois-Pohjanmaa
+Asikkala;61.1725;25.5494;Päijät-Häme
+Sodankylä;67.4167;26.6000;Lappi
+Kuhmo;64.1333;29.5167;Kainuu
+Kemijärvi;66.7131;27.4306;Lappi
+Suomussalmi;64.8833;28.9167;Kainuu
+Outokumpu;62.7250;29.0167;Pohjois-Karjala
+Pudasjärvi;65.3597;26.9958;Pohjois-Pohjanmaa
+Kokemäki;61.2556;22.3486;Satakunta
+Harjavalta;61.3139;22.1417;Satakunta
+Oulainen;64.2667;24.8167;Pohjois-Pohjanmaa
+Haapajärvi;63.7486;25.3186;Pohjois-Pohjanmaa
+Haapavesi;64.1375;25.3667;Pohjois-Pohjanmaa
+Suonenjoki;62.6250;27.1222;Pohjois-Savo
+Kiuruvesi;63.6528;26.6194;Pohjois-Savo
+Lapinlahti;63.3667;27.3917;Pohjois-Savo
+Ikaalinen;61.7694;23.0681;Pirkanmaa
+Parkano;62.0097;23.0250;Pirkanmaa
+Virrat;62.2403;23.7708;Pirkanmaa
+Juva;61.8972;27.8569;Etelä-Savo
+Mäntyharju;61.4181;26.8792;Etelä-Savo
+Viitasaari;63.0750;25.8597;Keski-Suomi
+Ähtäri;62.5500;24.0667;Etelä-Pohjanmaa
+Mynämäki;60.6792;21.9903;Varsinais-Suomi
+Säkylä;61.0458;22.3472;Satakunta
+Nakkila;61.3667;22.0000;Satakunta
+Pälkäne;61.3389;24.2681;Pirkanmaa
+Urjala;61.0833;23.5500;Pirkanmaa
+Loppi;60.7167;24.4417;Kanta-Häme
+Kittilä;67.6531;24.9114;Lappi
+Ivalo;68.6594;27.5389;Lappi
+Kannus;63.9000;23.9167;Keski-Pohjanmaa
+Kaustinen;63.5500;23.7000;Keski-Pohjanmaa
+Pyhäjärvi;63.6833;25.9833;Pohjois-Pohjanmaa
+Nilsiä;63.2064;28.0833;Pohjois-Savo
+Pielavesi;63.2333;26.7500;Pohjois-Savo
+Jalasjärvi;62.4917;22.7667;Etelä-Pohjanmaa
+Teuva;62.4861;21.7417;Etelä-Pohjanmaa
+Ilomantsi;62.6667;30.9333;Pohjois-Karjala
+Juuka;63.2417;29.2500;Pohjois-Karjala
+Kangasniemi;61.9917;26.6444;Etelä-Savo
+Parikkala;61.5500;29.5000;Etelä-Karjala
+Ruovesi;61.9861;24.0708;Pirkanmaa
+Joutsa;61.7417;26.1139;Keski-Suomi
+Hankasalmi;62.3889;26.4361;Keski-Suomi
+Karstula;62.8792;24.8000;Keski-Suomi
+Pihtipudas;63.3667;25.5750;Keski-Suomi
+Sysmä;61.5028;25.6861;Päijät-Häme
+Sievi;63.9069;24.5139;Pohjois-Pohjanmaa
+Taivalkoski;65.5750;28.2444;Pohjois-Pohjanmaa
+Keminmaa;65.8000;24.5333;Lappi
+Ylitornio;66.3167;23.6667;Lappi
