@@ -1156,6 +1156,183 @@ def problemy_webu(domain, nalezy):
     return body, "Co je teď problém"
 
 
+# ─────────────────────────────────────────────────────────────────────────────
+# FINSKO (připravená větev od 12/2026) — značka Verkkosivut sinulle
+# Stejný přístup jako Francie a Švédsko: krátké texty psané jako od jednoho
+# člověka, bez A/B variant, bez tracking pixelu a bez AI personalizace. Podniku
+# se vyká v množném čísle („te“, s malým písmenem), což je ve finské obchodní
+# poště neznámé firmě zdvořilý a neutrální tvar.
+#
+# Náležitosti podle finského zákona o službách elektronické komunikace
+# (laki sähköisen viestinnän palveluista 917/2014, § 200–202) nese KAŽDÝ mail
+# včetně obou připomínek, viz fi_tiedot():
+#   1. kdo píše (jméno, značka, kdo za ní stojí, e-mail, web) a že jde
+#      o markkinointi (obchodní sdělení musí být jako takové rozpoznatelné),
+#   2. snadné a bezplatné odhlášení — odpověď „LOPETA“ na mail nebo zpráva na
+#      adresu schránky, která je v patičce vypsaná,
+#   3. odkud adresu máme (veřejně dostupný údaj o podniku).
+# Název města se ve větě neskloňuje („alueelta Tampere lähikuntineen“): finské
+# místní pády jsou nepravidelné (Tampereella × Helsingissä) a automat by je
+# pletl.
+# ─────────────────────────────────────────────────────────────────────────────
+from config import (FI_SENDER_COMPANY, FI_SENDER_EMAIL, FI_SENDER_LEGAL,
+                    FI_SENDER_WEBSITE)
+
+# Slovo pro odhlášení: jedno, stejné v mailu, v List-Unsubscribe i v návodu
+# pro ruční zápis odhlášených (send_drafts.py, followups_fi.py).
+FI_ODHLASENI = "LOPETA"
+
+# Cena finské nabídky: 349 € ročně se vším (stejná jako ve Francii).
+FI_HINTA = ("Kotisivut maksavat 349 € vuodessa, ja hintaan sisältyy kaikki: verkkotunnus, "
+            "ylläpito ja muutokset. Ette maksa mitään ennen kuin sivut on julkaistu.")
+FI_HINTA_MUISTUTUS = ("Kotisivut maksavat edelleen 349 € vuodessa, ja hintaan sisältyvät "
+                      "verkkotunnus, ylläpito ja muutokset.")
+
+FI_SIGNATURE = ("Matyáš Vrba", FI_SENDER_COMPANY, FI_SENDER_WEBSITE.replace("https://", ""))
+
+# Odkud adresu máme — podle zdroje kontaktu (main.py: contact_source).
+# Neznámý zdroj (např. připomínka z tabulky) = obecná věta.
+FI_SOURCES = {
+    "osm": "avoimessa OpenStreetMap-kartassa",
+    "web": "yrityksenne kotisivuilla",
+}
+FI_SOURCE_DEFAULT = "julkisissa lähteissä (avoimessa OpenStreetMap-kartassa tai yrityksenne omilla kotisivuilla)"
+
+# Reálné klientské weby (české) jako reference.
+FI_REFERENCES = "elektrodudak.cz"
+
+
+def fi_tiedot(source: str = "") -> str:
+    """Patička finského mailu: zdroj adresy, odhlášení, odesílatel."""
+    missa = FI_SOURCES.get((source or "").strip().lower(), FI_SOURCE_DEFAULT)
+    return (
+        f"Saatte tämän viestin, koska yrityksenne sähköpostiosoite on nähtävillä {missa}. "
+        f"Käytän osoitetta vain kertoakseni tästä palvelusta, joka liittyy yrityksenne "
+        f"toimintaan. Tämä on markkinointiviesti. Jos ette halua minulta enempää "
+        f"viestejä, vastatkaa tähän viestiin {FI_ODHLASENI} tai kirjoittakaa osoitteeseen "
+        f"{FI_SENDER_EMAIL}, niin poistan tietonne enkä ota enää yhteyttä. Se ei maksa mitään. "
+        f"Lähettäjä: {FI_SIGNATURE[0]}, {FI_SENDER_COMPANY} ({FI_SENDER_LEGAL}), "
+        f"{FI_SENDER_EMAIL}, {FI_SENDER_WEBSITE}"
+    )
+
+
+def fi_subject(name, category) -> str:
+    """Předmět finského mailu. Tvar „Název – tein ehdotuksen…“ je záměrný:
+    send_drafts.py podle něj pozná strojový finský outreach a vytáhne název."""
+    if category == "bez_webu":
+        return f"{name} – tein ehdotuksen kotisivuista"
+    return f"{name} – tein ehdotuksen uusista kotisivuista"
+
+
+def _fi_assemble(odstavce, demo_url, source):
+    """Z odstavců složí (plain, html). Odstavec None = místo pro odkaz na ukázku."""
+    import html as _html
+    e = _html.escape
+    podpis_plain = (f"Ystävällisin terveisin\n{FI_SIGNATURE[0]}\n"
+                    f"{FI_SIGNATURE[1]}, {FI_SIGNATURE[2]}\n{FI_SENDER_EMAIL}")
+    tiedot = fi_tiedot(source)
+    casti, html_casti = ["Hei,"], ["<p>Hei,</p>\n"]
+    for o in odstavce:
+        if o is None:
+            if demo_url:
+                casti.append(demo_url)
+                html_casti.append(f'<p><a href="{e(demo_url, quote=True)}">{e(demo_url)}</a></p>\n')
+            continue
+        casti.append(o)
+        html_casti.append(f"<p>{e(o)}</p>\n")
+    casti += [podpis_plain, tiedot]
+    body = "\n\n".join(casti)
+    html_body = (
+        '<div style="font-family: Arial, sans-serif; font-size: 15px; line-height: 1.7; color: #222; max-width: 680px;">\n'
+        + "".join(html_casti)
+        + f'<p style="margin-top:24px;">Ystävällisin terveisin<br>{e(FI_SIGNATURE[0])}<br>'
+          f'{e(FI_SIGNATURE[1])}, <a href="{FI_SENDER_WEBSITE}">{e(FI_SIGNATURE[2])}</a><br>'
+          f'{e(FI_SENDER_EMAIL)}</p>\n'
+        + f'<p style="font-size:12px;color:#9a9a9a;margin-top:18px;border-top:1px solid #eee;padding-top:12px;">{e(tiedot)}</p>\n'
+        + "</div>"
+    )
+    return body, html_body
+
+
+def generate_email_fi(restaurant, demo_url="", city=""):
+    """Finský oslovovací mail (obory *_fi). Oborová slova bere z industries
+    (fi_for_vem, fi_sokte, fi_foretag, fi_references). Dvě varianty podle
+    kategorie: bez_webu / spatny_web. Vrací stejný slovník jako generate_email()."""
+    name = restaurant.get("name", "")
+    website = restaurant.get("website", "")
+    category = restaurant.get("category", "bez_webu")
+    domain = website.replace("https://", "").replace("http://", "").rstrip("/") if website else ""
+    if domain.startswith("www."):
+        domain = domain[4:]
+    mesto = (city or "").strip()
+
+    ind = get_industry(restaurant.get("industry", "elektrikar_fi"))
+    for_vem = ind.get("fi_for_vem", "pienyrityksille")
+    sokte = ind.get("fi_sokte", "yrityksiä")
+    foretag = ind.get("fi_foretag", "yrityksenne")
+    references = ind.get("fi_references", FI_REFERENCES)
+
+    intro = (f"Olen Matyáš ja teen kotisivuja {for_vem}. "
+             f"Etsin {sokte}{' alueelta ' + mesto + ' lähikuntineen' if mesto else ''} "
+             f"ja löysin {foretag} ({name})")
+    if category == "bez_webu":
+        p1 = (f"{intro}, mutta en löytänyt kotisivujanne. Tein siksi ehdotuksen "
+              f"siitä, miltä ne voisivat näyttää:")
+        p2 = ("Tekstit ja kuvat ovat toistaiseksi vain esimerkkejä, ja vaihdan ne teidän "
+              "omiinne. Jos teillä on jo kotisivut ja ne jäivät minulta huomaamatta, "
+              "pahoittelen. Kertokaa siinä tapauksessa, niin tiedän.")
+    else:
+        p1 = (f"{intro} sekä kotisivunne osoitteessa {domain}. Uskon, että sivut hyötyisivät "
+              f"uudemmasta versiosta, ennen kaikkea siksi, että ne olisi helppo lukea "
+              f"puhelimella ja ne latautuisivat nopeasti. Tein siksi ehdotuksen siitä, "
+              f"miltä uudet sivut voisivat näyttää:")
+        p2 = ("Tekstit ja kuvat ovat toistaiseksi vain esimerkkejä, ja vaihdan ne teidän "
+              "omiinne.")
+    p3 = (f"Toimin Tšekissä, missä olen tehnyt tähän mennessä suurimman osan "
+          f"kotisivuistani, esimerkiksi {references}, ja olen nyt alkanut tehdä töitä "
+          f"myös suomalaisten yritysten kanssa. {FI_HINTA}")
+    p4 = ("Jos ehdotus kiinnostaa, riittää, että vastaatte tähän viestiin, niin "
+          "jatketaan siitä.")
+
+    body, html_body = _fi_assemble([p1, None, p2, p3, p4], demo_url,
+                                   restaurant.get("contact_source", ""))
+    return {"subject": fi_subject(name, category), "body": body, "html_body": html_body,
+            "to_name": name, "ab_variant": "fi", "framing": "fi"}
+
+
+def generate_followup_fi(name, demo_url, final=False, source=""):
+    """Finská připomínka: final=False první (po ~5 dnech), final=True druhá
+    a poslední („viimeinen viesti“). Vrací (subject, plain, html) jako
+    check_followups.make_followup_body()."""
+    if not final:
+        subject = f"{name} – ehdotus kotisivuista on yhä nähtävillä"
+        odstavce = [
+            (f"Lähetin muutama päivä sitten ehdotuksen kotisivuista, jonka tein "
+             f"yritykselle {name}. Haluan vain varmistaa, ettei viesti jäänyt "
+             f"huomaamatta. Ehdotus on yhä nähtävillä täällä:"),
+            None,
+            ("Jos teillä on kysyttävää tai ehdotus kiinnostaa, riittää, että vastaatte "
+             "tähän viestiin. Ja jos asia ei ole nyt ajankohtainen, sekin on täysin "
+             "ymmärrettävää. Kertokaa vain, niin en ota enää yhteyttä."),
+            FI_HINTA_MUISTUTUS,
+        ]
+    else:
+        subject = f"{name} – viimeinen viesti kotisivuehdotuksesta"
+        odstavce = [
+            (f"Lähetin jokin aika sitten ehdotuksen kotisivuista yritykselle {name} "
+             f"ja sen jälkeen muistutuksen. Koska en ole saanut vastausta, oletan, "
+             f"ettei asia ole nyt ajankohtainen, ja se on täysin ymmärrettävää."),
+            ("Haluan vain mainita, ettei ehdotus ole nähtävillä loputtomiin. Jos "
+             "haluatte vielä vilkaista sitä, se löytyy täältä:"),
+            None,
+            ("Jos asia tulee ajankohtaiseksi myöhemmin, ottakaa vain yhteyttä, niin "
+             "laitan ehdotuksen uudelleen esille. Muuten tämä on viimeinen viestini, "
+             "enkä ota enää yhteyttä."),
+        ]
+    plain, html = _fi_assemble(odstavce, demo_url, source)
+    return subject, plain, html
+
+
 def generate_email(restaurant, demo_url="", city="Praha"):
     # Slovenský trh má vlastní texty; česká větev níž se ho netýká.
     if market_of(restaurant.get("industry", "")) == "sk":
@@ -1166,6 +1343,9 @@ def generate_email(restaurant, demo_url="", city="Praha"):
     # Švédský trh také.
     if market_of(restaurant.get("industry", "")) == "se":
         return generate_email_se(restaurant, demo_url=demo_url, city=city)
+    # Finský trh také.
+    if market_of(restaurant.get("industry", "")) == "fi":
+        return generate_email_fi(restaurant, demo_url=demo_url, city=city)
     name = restaurant.get("name", "")
     website = restaurant.get("website", "")
     category = restaurant.get("category", "bez_webu")

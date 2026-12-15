@@ -63,6 +63,12 @@ def analyze_technical(url):
         "vi har stängt för gott", "butiken har stängt för gott", "stängt för gott",
         "permanent stängt", "har lagt ner verksamheten", "företaget är avvecklat",
         "tar inte emot nya kunder", "tar inte emot nya klienter",
+        # finsky (15. 12. 2026, větev Finsko)
+        "toiminta on lopetettu", "toiminta on päättynyt", "toiminta on loppunut",
+        "olemme lopettaneet toimintamme", "olen lopettanut toimintani",
+        "yritys on lopettanut toimintansa", "liike on suljettu pysyvästi",
+        "suljettu pysyvästi", "suljettu lopullisesti", "lopettanut toimintansa",
+        "emme ota uusia asiakkaita", "en ota uusia asiakkaita",
     )
     page_text = " ".join(soup.get_text(" ").lower().split())
     for _ph in _CLOSED_PHRASES:

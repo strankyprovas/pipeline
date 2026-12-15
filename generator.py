@@ -64,6 +64,10 @@ INDUSTRY_TEMPLATES = {
     "elektrikar_se": "elektrikar_se.html",
     "kvetinarstvi_se": "kvetinarstvi_se.html",
     "masaze_se": "masaze_se.html",
+    # 15. 12. 2026: Finsko — finské překlady švédských šablon.
+    "elektrikar_fi": "elektrikar_fi.html",
+    "kvetinarstvi_fi": "kvetinarstvi_fi.html",
+    "masaze_fi": "masaze_fi.html",
 }
 
 # A/B test šablon pro masáže (14. 9. 2026). Tři varianty; kterou kontakt
@@ -208,6 +212,8 @@ def generate_demo(restaurant_data, template_path=None):
         _tel_vychozi, _mail_vychozi = "01 23 45 67 89", "contact@votre-site.fr"
     elif _trh == "se":
         _tel_vychozi, _mail_vychozi = "070-123 45 67", "info@dinhemsida.se"
+    elif _trh == "fi":
+        _tel_vychozi, _mail_vychozi = "040 123 4567", "info@yrityksesi.fi"
     elif _sk:
         _tel_vychozi = "+421 900 000 000"
         _mail_vychozi = "info@vasaprax.sk" if industry_key == "psycholog_sk" else "info@vasweb.sk"
@@ -273,8 +279,8 @@ def save_demo(restaurant_data, demos_dir):
     # ukázku otevřel, a to je sledování, ke kterému francouzská pravidla (CNIL)
     # chtějí souhlas. Navíc by se stejně nevyužil: připomínky podle návštěv
     # (visit_followup.py) jsou jen česky.
-    # Švédsko stejně: bez beaconu (sledování bez souhlasu nechceme ani tam).
-    if market_of(restaurant_data.get("industry", "")) not in ("fr", "se"):
+    # Švédsko a Finsko stejně: bez beaconu (sledování bez souhlasu nechceme ani tam).
+    if market_of(restaurant_data.get("industry", "")) not in ("fr", "se", "fi"):
         html = pridej_beacon(html, slug)
     index_path = os.path.join(demo_dir, "index.html")
     with open(index_path, "w", encoding="utf-8") as f:

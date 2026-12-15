@@ -1154,12 +1154,157 @@ INDUSTRIES = {
             "Personligt bemötande, med tid för dig.",
         ],
     },
+
+    # 15. 12. 2026: FINSKO — připravená větev (značka Verkkosivut sinulle,
+    # verkkosivutsinulle.fi, vlastní schránka viz config.FI_SENDER_EMAIL). Klíče
+    # končící na "_fi" patří finskému trhu (viz market_of níž): finské texty,
+    # hledání ve Finsku jen přes OSM (žádný katalog), bez Firmy.cz a bez
+    # Facebooku, vlastní odesílací účet i denní strop. Generace se zapíná repo
+    # proměnnou FI_ENABLED=true; bez ní se tyhle obory nikdy nepustí.
+    # Slova pro oslovovací mail (email_template.generate_email_fi):
+    #   fi_for_vem     „teen kotisivuja {…}“            (allativ množného čísla)
+    #   fi_sokte       „Etsin {…} alueelta Tampere…“    (partitiv množného čísla)
+    #   fi_foretag     „löysin {…}“
+    #   fi_references  české klientské weby jako ukázka práce
+    # Texty ukázek (taglines, about…) mluví k zákazníkům podniku, proto tykají;
+    # mail podniku vyká („te“).
+    "elektrikar_fi": {
+        "name_cs": "sähköasentajat (FI)",
+        "name_genitive_pl": "sähköasentajien",
+        "name_cs_4": "sähköliike",
+        "search_query": "sähköasentaja {city}",
+        "places_type": "electrician",
+        "osm_filter": '["craft"="electrician"]',
+        "email_problem_no_web": (
+            "teillä ei ole kotisivuja, vaikka asiakkaat etsivät sähköasentajaa "
+            "verkosta ennen kuin soittavat"
+        ),
+        "email_problem_bad_web": (
+            "kotisivut voisivat esitellä palvelunne paremmin ja tehdä "
+            "tarjouspyynnöstä helpon myös puhelimella"
+        ),
+        "email_cta": "Teen kotisivuja sähköasentajille {city_phrase}.",
+        "fi_for_vem": "sähköasentajille",
+        "fi_sokte": "sähköasentajia",
+        "fi_foretag": "yrityksenne",
+        "fi_references": "elektrodudak.cz",
+        "taglines": [
+            "Turvalliset sähkötyöt kerralla kuntoon",
+            "Oman alueesi sähköasentaja",
+            "Huolellista työtä sovittuun hintaan",
+            "Sähköasennukset, vianetsintä ja huolto",
+            "Sähköasentaja, joka vastaa puhelimeen",
+        ],
+        "subtitles": [
+            "Sähköasennukset, remontit ja vianetsintä kotitalouksille ja yrityksille.",
+            "Selkeä tarjous ennen työn aloittamista ja siistit jäljet, kun lähdemme.",
+            "Nopea vianetsintä, uudet asennukset ja sähkökeskuksen vaihdot, aina takuulla.",
+        ],
+        "about_texts": [
+            "Olemme pieni sähköalan yritys, jossa työt tekevät pätevät sähköasentajat. Teemme uudisasennuksia, remontteja ja vianetsintää yhtä huolellisesti, oli työ iso tai pieni. Hinnan saat tietää etukäteen, ja työllä on takuu.",
+            "Olemme rekisteröity sähköurakoitsija ja palvelemme sekä kotitalouksia että yrityksiä. Sähkökeskus, pistorasiat, valaistus tai latauslaite: kerromme ennen aloittamista, mitä pitää tehdä ja mitä se maksaa. Kotitalouksien töissä voit hyödyntää kotitalousvähennyksen.",
+            "Työmme on sähköä, joka on turvallista ja kestää pitkään. Otamme selvää, mitä tarvitset, pidämme kiinni sovituista ajoista ja jätämme työmaan aina siistiksi.",
+        ],
+        "about_short": [
+            "Asennukset, vianetsintä ja huolto takuulla.",
+            "Luotettava sähköasentaja kotitalouksille ja yrityksille.",
+            "Oman alueesi sähköasentaja.",
+        ],
+    },
+    "kvetinarstvi_fi": {
+        "name_cs": "kukkakaupat (FI)",
+        "name_genitive_pl": "kukkakauppojen",
+        "name_cs_4": "kukkakauppa",
+        "search_query": "kukkakauppa {city}",
+        "places_type": "florist",
+        "osm_filter": '["shop"="florist"]',
+        "email_problem_no_web": (
+            "teillä ei ole kotisivuja, vaikka kukkakauppaa etsitään nykyään "
+            "verkosta ja valinta tehdään kimppujen kuvien perusteella"
+        ),
+        "email_problem_bad_web": (
+            "kotisivut voisivat esitellä kimppunne paremmin, sillä asiakkaat "
+            "valitsevat kuvien perusteella jo ennen kuin tulevat liikkeeseen"
+        ),
+        "email_cta": "Teen kotisivuja kukkakaupoille {city_phrase}.",
+        "fi_for_vem": "kukkakaupoille",
+        "fi_sokte": "kukkakauppoja",
+        "fi_foretag": "liikkeenne",
+        "fi_references": "kvetinynyrany.cz",
+        "taglines": [
+            "Kimppuja, jotka ilahduttavat",
+            "Kukkia elämän kaikkiin hetkiin",
+            "Sano se kukkasin",
+            "Huolella sidottuja kimppuja",
+            "Tuoreita kukkia joka päivä",
+            "Kukkia, jotka tekevät kodista kauniimman",
+        ],
+        "subtitles": [
+            "Sidomme kimpun toiveidesi mukaan, häistä arjen pieneen iloon.",
+            "Tuoreita kukkia ja yksilöllisiä kimppuja sinulle ja läheisillesi.",
+            "Jokainen kimppu on ainutlaatuinen ja sidottu värejä ja yksityiskohtia ajatellen.",
+        ],
+        "about_texts": [
+            "Olemme kukkakauppa, jossa pidetään väreistä ja yksityiskohdista. Jokainen kimppu sidotaan käsin tuoreista kukista tilaisuuden ja toiveiden mukaan. Uskomme, että hyvin valittu kimppu kertoo enemmän kuin monta sanaa.",
+            "Liikkeemme syntyi rakkaudesta kukkiin. Valitsemme tuoreet leikkokukat, sidomme kimppuja häihin, juhliin ja aivan tavallisiin päiviin ja neuvomme mielellämme. Tervetuloa käymään.",
+            "Meiltä saat tuoreita kukkia, hääkukkia, surusidontaa ja lahjakimppuja tilauksesta. Kaikki tehdään huolella, jotta sekä kukkien saaja että sinä itse olette tyytyväisiä.",
+        ],
+        "about_short": [
+            "Tuoreita kukkia ja kimppuja toiveiden mukaan.",
+            "Huolella sidottuja kimppuja kaikkiin tilaisuuksiin.",
+            "Käsin sidottuja kimppuja tuoreista kukista.",
+        ],
+    },
+    "masaze_fi": {
+        "name_cs": "hierojat (FI)",
+        "name_genitive_pl": "hierojien",
+        "name_cs_4": "hieronta",
+        "search_query": "hieronta {city}",
+        "places_type": "spa",
+        "osm_filter": '["shop"="massage"]',
+        "email_problem_no_web": (
+            "teillä ei ole kotisivuja, vaikka hierontaa etsitään verkosta "
+            "ja valinta tehdään sijainnin ja hoitojen perusteella"
+        ),
+        "email_problem_bad_web": (
+            "kotisivut voisivat esitellä hoitonne paremmin ja tehdä "
+            "ajanvarauksesta helpompaa"
+        ),
+        "email_cta": "Teen kotisivuja hierojille {city_phrase}.",
+        "fi_for_vem": "hierojille",
+        "fi_sokte": "hierojia",
+        "fi_foretag": "yrityksenne",
+        "fi_references": "lymfanelle.cz ja petrakovalska.cz",
+        "taglines": [
+            "Rauhallinen hetki vain sinulle",
+            "Paikka, jossa keho ja mieli saavat levätä",
+            "Hierontaa, joka antaa uutta virtaa",
+            "Hengähdystauko arjen keskellä",
+            "Tasapainoa keholle ja mielelle",
+        ],
+        "subtitles": [
+            "Hierontaa, joka suunnitellaan juuri sinun tarpeidesi mukaan.",
+            "Jätä arjen kiire hetkeksi: tule rentoutumaan ja keräämään voimia.",
+            "Rentouttava ja syvävaikutteinen hieronta samassa paikassa.",
+        ],
+        "about_texts": [
+            "Teemme hierontaa, koska pidämme työstämme. Jokainen hoito suunnitellaan asiakkaan ja sen mukaan, mitä keho juuri sinä päivänä tarvitsee. Meille säännöllinen hieronta on aito hetki itselle.",
+            "Hoitola syntyi siitä ajatuksesta, että pitää olla paikka, jossa voi oikeasti rentoutua. Käytämme hyväksi todettuja tekniikoita ja laadukkaita öljyjä. Tervetuloa kokeilemaan.",
+            "Jokainen ansaitsee rauhallisen hetken. Siksi kuuntelemme jokaista asiakasta ajan kanssa ja luomme ympäristön, jossa tuntee olevansa hyvissä käsissä heti ovelta.",
+        ],
+        "about_short": [
+            "Hierontaa rauhallisessa ja viihtyisässä ympäristössä.",
+            "Sinun hetkesi rauhaa ja rentoutumista.",
+            "Henkilökohtaista palvelua ja aikaa sinulle.",
+        ],
+    },
 }
 
 
 def market_of(industry) -> str:
     """Trh, do kterého obor patří: "sk" pro klíče končící na "_sk", "fr" pro
-    klíče končící na "_fr", "se" pro klíče končící na "_se", jinak "cz".
+    klíče končící na "_fr", "se" pro klíče končící na "_se", "fi" pro klíče
+    končící na "_fi", jinak "cz".
 
     Jediné místo, podle kterého se pipeline rozhoduje mezi českou, slovenskou,
     francouzskou a švédskou větví (jazyk mailů, hledání měst, filtr domén, odesílací
@@ -1173,6 +1318,8 @@ def market_of(industry) -> str:
         return "fr"
     if klic.endswith("_se"):
         return "se"
+    if klic.endswith("_fi"):
+        return "fi"
     return "cz"
 
 

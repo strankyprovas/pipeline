@@ -76,6 +76,7 @@ def generate_ai_email(restaurant: dict, demo_url: str = "", city: str = "Praha")
     # slovenská šablona z email_template.generate_email_sk().
     # Francie stejně: jen pevná šablona generate_email_fr().
     # Švédsko stejně: jen pevná šablona generate_email_se().
+    # Finsko stejně: jen pevná šablona generate_email_fi().
     if market_of(restaurant.get("industry", "")) != "cz":
         return generate_email(restaurant, demo_url=demo_url, city=city)
 

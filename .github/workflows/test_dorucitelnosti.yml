@@ -21,6 +21,10 @@ on:
         description: 'Jen švédská schránka (Hemsidor för dig)'
         type: boolean
         default: false
+      jen_fi:
+        description: 'Jen finská schránka (Verkkosivut sinulle)'
+        type: boolean
+        default: false
 
 concurrency:
   group: test-dorucitelnosti
@@ -53,8 +57,14 @@ jobs:
           M365_SE_USER: kontakt@hemsidorfordig.se
           M365_SE_PASSWORD: ${{ secrets.M365_SE_PASSWORD }}
           JEN_SE: ${{ github.event.inputs.jen_se }}
+          # Finsko: vlastní schránka, heslo v secretu M365_FI_PASSWORD.
+          M365_FI_USER: info@verkkosivutsinulle.fi
+          M365_FI_PASSWORD: ${{ secrets.M365_FI_PASSWORD }}
+          JEN_FI: ${{ github.event.inputs.jen_fi }}
         run: |
-          if [ "$JEN_SE" = "true" ]; then
+          if [ "$JEN_FI" = "true" ]; then
+            python3 test_dorucitelnosti.py --komu "$KOMU" --jen-fi
+          elif [ "$JEN_SE" = "true" ]; then
             python3 test_dorucitelnosti.py --komu "$KOMU" --jen-se
           elif [ "$JEN_FR" = "true" ]; then
             python3 test_dorucitelnosti.py --komu "$KOMU" --jen-fr

@@ -43,9 +43,18 @@ def main():
                     help="poslat JEN z francouzské schránky (M365_FR_USER / M365_FR_PASSWORD)")
     ap.add_argument("--jen-se", action="store_true",
                     help="poslat JEN ze švédské schránky (M365_SE_USER / M365_SE_PASSWORD)")
+    ap.add_argument("--jen-fi", action="store_true",
+                    help="poslat JEN z finské schránky (M365_FI_USER / M365_FI_PASSWORD)")
     args = ap.parse_args()
     komu = [a.strip() for a in args.komu.split(",") if "@" in a]
-    if args.jen_se:
+    if args.jen_fi:
+        # Finská schránka je mimo všechny ostatní účty. Zkouška nezávisí na
+        # FI_ENABLED: pouští se ručně PŘED zapnutím větve.
+        from config import FI_SENDER_EMAIL
+        fi_u = (os.environ.get("M365_FI_USER") or FI_SENDER_EMAIL).strip()
+        fi_p = os.environ.get("M365_FI_PASSWORD") or ""
+        ucty = [(fi_u, fi_p)] if fi_p else []
+    elif args.jen_se:
         # Švédská schránka je mimo všechny ostatní účty. Zkouška nezávisí na
         # SE_ENABLED: pouští se ručně PŘED zapnutím větve.
         from config import SE_SENDER_EMAIL
@@ -83,7 +92,7 @@ def main():
             msg["Subject"] = f"Zkouška doručení ze schránky {user}"
             msg["From"] = formataddr(("Matyáš Vrba", user), charset="utf-8")
             msg["To"] = adresa
-            if not args.jen_sk and not args.jen_fr and not args.jen_se:
+            if not args.jen_sk and not args.jen_fr and not args.jen_se and not args.jen_fi:
                 msg["Reply-To"] = os.environ.get("M365_REPLY_TO", "matyas@strankyprovas.cz")
             msg["Date"] = formatdate(localtime=False)
             msg["Message-ID"] = make_msgid(domain=user.split("@")[-1])

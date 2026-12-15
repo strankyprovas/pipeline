@@ -149,6 +149,47 @@ _SE_NAZEV_OBSAHUJE = (
 )
 
 
+# ── Finsko ───────────────────────────────────────────────────────────────────
+# Platí JEN při market="fi" (ostatní větve se nemění). Pozor na krátká slova:
+# „kunta“ a „koulu“ se v doménách NEHLEDAJÍ, protože by chytla i běžné firmy
+# (kuntohoito, kuntosali, koulutettu hieroja).
+_FI_DOMENY_KONEC = ("valtioneuvosto.fi", "eduskunta.fi", "gov.fi", "suomi.fi", "vero.fi",
+                    "poliisi.fi", "kela.fi", "te-palvelut.fi", "tyomarkkinatori.fi",
+                    "evl.fi", "ort.fi", "punainenristi.fi", "redcross.fi", "posti.fi",
+                    "vr.fi", "migri.fi", "ely-keskus.fi", "avi.fi", "traficom.fi",
+                    "tukes.fi", "thl.fi", "hus.fi", "pirha.fi", "varha.fi", "pohde.fi",
+                    "keusote.fi", "luvn.fi", "siunsote.fi", "hyvaks.fi", "soite.fi",
+                    "lapha.fi", "kymenhva.fi", "ekhva.fi", "paijatha.fi", "omahame.fi",
+                    "hel.fi", "espoo.fi", "vantaa.fi", "tampere.fi", "turku.fi", "ouka.fi",
+                    "jyvaskyla.fi", "lahti.fi", "kuopio.fi", "pori.fi", ".edu")
+_FI_DOMENY_OBSAHUJE = ("kaupunki", "seurakunta", "seurakunnat", "sairaala", "terveyskeskus",
+                       "terveysasema", "hyvinvointialue", "yliopisto", "ammattikorkeakoulu",
+                       "ammattiopisto", "kansalaisopisto", "kirjasto", "pelastuslaitos",
+                       "forsamling", "sjukhus")
+# vysoké školy a univerzity (helsinki.fi je univerzita, město má hel.fi)
+_FI_DOMENA_ZACATEK = re.compile(
+    r"^(helsinki|aalto|tuni|utu|oulu|uef|jyu|abo|uwasa|lut|ulapland|hanken|uniarts|"
+    r"metropolia|laurea|haaga-helia|tamk|turkuamk|oamk|savonia|jamk|xamk|seamk|vamk|"
+    r"novia|arcada|hamk|lab|karelia|centria|samk|lapinamk|kamk|diak|humak)\.fi$"
+)
+_FI_NAZEV_SLOVA = re.compile(r"\b(yle|kela|thl|tukes)\b")
+_FI_NAZEV_ZACATEK = re.compile(
+    r"^(hyvinvointialue|poliisi|kirjasto|paivakoti|peruskoulu|koulu|lukio|sairaala|"
+    r"terveyskeskus|terveysasema|seurakunta) "
+)
+_FI_NAZEV_OBSAHUJE = (
+    " kaupunki ", " kunta ", "kaupungintalo", "kunnantalo", "kuntayhtyma", "hyvinvointialue",
+    "peruskoulu", " koulu ", "lukio", "ammattiopisto", "ammattikorkeakoulu", "yliopisto",
+    "kansalaisopisto", "musiikkiopisto", "paivakoti", "sairaala", "terveyskeskus",
+    "terveysasema", "hammashoitola", "palvelukeskus", "vanhainkoti", "kotihoito",
+    "kirjasto", "seurakunta", "seurakunn", "poliisi", "pelastuslaitos",
+    "te toimisto", "tyollisyyspalvelut", "verohallinto", "maahanmuuttovirasto",
+    "punainen risti", "pelastusarmeija", " ry ", " rf ", "saatio", "asunto oy", "as oy",
+    "kiinteisto oy", "urheiluseura", "kotiseutuyhdistys", "yhdistys ", "virasto",
+    "viranomainen",
+)
+
+
 def _bez_diakritiky(text):
     t = unicodedata.normalize("NFD", str(text or "").lower())
     return "".join(c for c in t if unicodedata.category(c) != "Mn")
@@ -164,6 +205,7 @@ def je_instituce(nazev="", email="", web="", market="cz"):
     sk = market == "sk"
     fr = market == "fr"
     se = market == "se"
+    fi = market == "fi"
     domeny = []
     if "@" in (email or ""):
         domeny.append(email.rsplit("@", 1)[1].lower().strip())
@@ -201,6 +243,14 @@ def je_instituce(nazev="", email="", web="", market="cz"):
             if any(k in d for k in _SE_DOMENY_OBSAHUJE):
                 return f"doména instituce ({d})"
             if _SE_DOMENA_ZACATEK.match(d):
+                return f"doména školy nebo úřadu ({d})"
+        if fi:
+            if any(d == k.lstrip(".") or d.endswith(k if k.startswith(".") else "." + k)
+                   for k in _FI_DOMENY_KONEC):
+                return f"doména instituce ({d})"
+            if any(k in d for k in _FI_DOMENY_OBSAHUJE):
+                return f"doména instituce ({d})"
+            if _FI_DOMENA_ZACATEK.match(d):
                 return f"doména školy nebo úřadu ({d})"
     n = _bez_diakritiky(nazev)
     n = re.sub(r"[^a-z0-9 ]+", " ", n)
@@ -245,6 +295,16 @@ def je_instituce(nazev="", email="", web="", market="cz"):
             m = _SE_NAZEV_ZACATEK.match(n + " ")
             if m:
                 return f"název instituce ({m.group(1)})"
+        if fi:
+            for k in _FI_NAZEV_OBSAHUJE:
+                if k in " " + n + " ":
+                    return f"název instituce („{k.strip()}“)"
+            m = _FI_NAZEV_SLOVA.search(n)
+            if m:
+                return f"název instituce (zkratka {m.group(1).upper()})"
+            m = _FI_NAZEV_ZACATEK.match(n + " ")
+            if m:
+                return f"název instituce ({m.group(1)})"
     return ""
 
 
@@ -272,6 +332,10 @@ _ZAHRANICNI_TLD_FR = tuple(t for t in _ZAHRANICNI_TLD if t != ".fr") + (".cz", "
 # (.com, .eu, .net, .nu — tu používá hodně švédských firem) projdou.
 _ZAHRANICNI_TLD_SE = tuple(t for t in _ZAHRANICNI_TLD if t != ".se") + (".cz", ".ax", ".is")
 
+# Finský trh: .fi je doma a .ax (Ålandy) také; .cz, .se, .no, .ee i ostatní
+# národní domény jsou cizina. Generické domény (.com, .eu, .net…) projdou.
+_ZAHRANICNI_TLD_FI = tuple(t for t in _ZAHRANICNI_TLD if t != ".fi") + (".cz", ".is")
+
 
 def je_zahranicni(email="", web="", market="cz"):
     """Vrátí doménu, pokud e-mail (nebo web) leží na zahraniční národní doméně.
@@ -279,7 +343,7 @@ def je_zahranicni(email="", web="", market="cz"):
     market="cz" (výchozí): cizí je mj. .sk. market="sk": cizí je mj. .cz, .sk ne.
     """
     tld = {"sk": _ZAHRANICNI_TLD_SK, "fr": _ZAHRANICNI_TLD_FR,
-           "se": _ZAHRANICNI_TLD_SE}.get(market, _ZAHRANICNI_TLD)
+           "se": _ZAHRANICNI_TLD_SE, "fi": _ZAHRANICNI_TLD_FI}.get(market, _ZAHRANICNI_TLD)
     domeny = []
     if "@" in (email or ""):
         domeny.append(email.rsplit("@", 1)[1].lower().strip())

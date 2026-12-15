@@ -619,7 +619,7 @@ def t_hledani():
     # main.py: žádný katalog pro Švédsko, zdroj adresy se nese dál
     src = _zdroj("main.py")
     ok('elif market == "se":' in src and "katalog_se" not in src, "Švédsko nemá mít katalogový zdroj")
-    ok('if market in ("fr", "se"):\n            row["contact_source"] = contact_source' in src, "contact_source pro Švédsko")
+    ok('if market in ("fr", "se", "fi"):\n            row["contact_source"] = contact_source' in src, "contact_source pro Švédsko")
     ok(not os.path.exists(os.path.join(ROOT, "katalog_se.py")), "katalog_se.py vzniknout neměl")
 
 
@@ -649,7 +649,7 @@ def t_workflow():
         ok(all(4 <= p <= 5 for p in pocty.values()), f"každý obor 4–5× týdně: {pocty}")
     ok("endsWith(matrix.industry, '_se')) && 30" in wf, "švédské obory mají mít nejvýš 30 minut")
     ok("!endsWith(matrix.industry, '_se')" in wf, "švédské obory nepotřebují Chromium")
-    ok('== *_se ]]; then' in wf and wf.count("--target 5 --max-total 7") == 3, "švédský slot po 7 demech")
+    ok('== *_se ]]; then' in wf and wf.count("--target 5 --max-total 7") == 4, "švédský slot po 7 demech")
     ok("x.endswith(('_sk','_fr'))" in wf, "švédské obory se řadí za slovenské a francouzské")
     # vložení do matice (stejný výraz jako ve workflow)
     import json
@@ -670,7 +670,7 @@ def t_workflow():
        "test_dorucitelnosti.yml: vstup jen_se")
     ok('"--jen-se"' in _zdroj("test_dorucitelnosti.py"), "test_dorucitelnosti.py: přepínač --jen-se")
     oz = _zdroj(".github/workflows/odpoved_zeme.yml")
-    ok("options: [fr, sk, se]" in oz and "M365_SE_PASSWORD: ${{ secrets.M365_SE_PASSWORD }}" in oz,
+    ok("options: [fr, sk, se, fi]" in oz and "M365_SE_PASSWORD: ${{ secrets.M365_SE_PASSWORD }}" in oz,
        "odpoved_zeme.yml: volba se")
     for soubor in (".github/workflows/daily_pipeline.yml", ".github/workflows/send_drafts.yml",
                    ".github/workflows/follow_ups.yml"):
