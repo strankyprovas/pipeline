@@ -908,9 +908,7 @@ def generate_email_fr(restaurant, demo_url="", city=""):
               f"maquette pour vous montrer à quoi pourrait ressembler le nouveau :")
         p2 = ("Les textes et les photos sont pour l'instant des exemples, je les remplacerais "
               "par les vôtres.")
-    p3 = (f"Je suis installé en République tchèque, où j'ai réalisé la plupart de mes sites "
-          f"jusqu'ici, par exemple {references}, et je commence maintenant à travailler avec "
-          f"des professionnels en France. {FR_PRIX}")
+    p3 = FR_PRIX
     p4 = ("Si cela vous intéresse, il suffit de répondre à cet e-mail et nous verrons "
           "la suite ensemble.")
 
@@ -1075,9 +1073,7 @@ def generate_email_se(restaurant, demo_url="", city=""):
               f"skulle kunna se ut:")
         p2 = ("Texterna och bilderna är bara exempel än så länge, dem byter jag ut mot "
               "dina egna.")
-    p3 = (f"Jag håller till i Tjeckien, där jag har gjort de flesta av mina hemsidor "
-          f"hittills, till exempel {references}, och har nu börjat jobba med företag "
-          f"i Sverige. {SE_PRIS}")
+    p3 = SE_PRIS
     p4 = ("Låter det intressant räcker det att svara på det här mejlet, så tar vi "
           "det därifrån.")
 
@@ -1288,9 +1284,7 @@ def generate_email_fi(restaurant, demo_url="", city=""):
               f"miltä uudet sivut voisivat näyttää:")
         p2 = ("Tekstit ja kuvat ovat toistaiseksi vain esimerkkejä, ja vaihdan ne teidän "
               "omiinne.")
-    p3 = (f"Toimin Tšekissä, missä olen tehnyt tähän mennessä suurimman osan "
-          f"kotisivuistani, esimerkiksi {references}, ja olen nyt alkanut tehdä töitä "
-          f"myös suomalaisten yritysten kanssa. {FI_HINTA}")
+    p3 = FI_HINTA
     p4 = ("Jos ehdotus kiinnostaa, riittää, että vastaatte tähän viestiin, niin "
           "jatketaan siitä.")
 

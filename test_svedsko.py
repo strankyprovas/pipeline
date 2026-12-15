@@ -222,7 +222,8 @@ def t_maily():
         zaklad(m["body"], f"{o} první mail")
         ok(DEMO in m["body"] and f'href="{DEMO}"' in m["html_body"], f"{o}: odkaz na ukázku")
         ok("i Västerås med omnejd" in m["body"], f"{o}: město v textu")
-        ok(get_industry(o)["se_references"] in m["body"], f"{o}: reference")
+        ok(get_industry(o)["se_references"] not in m["body"] and "håller till i Tjeckien" not in m["body"],
+           f"{o}: mail nezmiňuje působení v Česku ani české reference")
         ok("på den öppna kartan OpenStreetMap" in m["body"], f"{o}: zdroj adresy OSM")
         ok("3 990 kr per år" in m["html_body"] and "Svara STOPP" in m["html_body"]
            and "Avsändare: Matyáš Vrba" in m["html_body"], f"{o}: HTML verze nemá cenu / odhlášení / odesílatele")

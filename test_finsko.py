@@ -237,7 +237,8 @@ def t_maily():
         zaklad(m["body"], f"{o} první mail")
         ok(DEMO in m["body"] and f'href="{DEMO}"' in m["html_body"], f"{o}: odkaz na ukázku")
         ok("alueelta Tampere lähikuntineen" in m["body"], f"{o}: město v textu")
-        ok(get_industry(o)["fi_references"] in m["body"], f"{o}: reference")
+        ok(get_industry(o)["fi_references"] not in m["body"] and "Toimin Tšekissä" not in m["body"],
+           f"{o}: mail nezmiňuje působení v Česku ani české reference")
         ok("avoimessa OpenStreetMap-kartassa" in m["body"], f"{o}: zdroj adresy OSM")
         ok("349 € vuodessa" in m["html_body"] and "viestiin LOPETA" in m["html_body"]
            and "Lähettäjä: Matyáš Vrba" in m["html_body"], f"{o}: HTML verze nemá cenu / odhlášení / odesílatele")
