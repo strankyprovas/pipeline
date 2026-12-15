@@ -89,9 +89,9 @@ def analyze_technical(url):
     else:
         footer_text = html[-3000:]  # konec stránky
 
-    years = re.findall(r"20(\d{2})", footer_text)
+    years = roky_v_paticce(footer_text, je_paticka=bool(footer))
     if years:
-        latest_year = max(int(y) for y in years)
+        latest_year = max(years) - 2000
         if latest_year < 20:  # před 2020
             score -= 25
             reasons.append(f"❌ Copyright rok 20{latest_year:02d} – starý web")
@@ -163,8 +163,94 @@ def analyze_technical(url):
         score += 10
         reasons.append("✓ Moderní animační knihovny")
 
+    # 11. Známky čerstvě postaveného webu (15. 12. 2026, Florance Znojmo).
+    # Měsíc starý ručně psaný web s online objednávkami dostal 60 bodů a mail
+    # „váš web není pro mobily“: bez Google Fonts a bez frameworku neměl kde
+    # body nabrat. Tyhle značky se na starých webech nevyskytují pohromadě.
+    moderni = znamky_moderniho_webu(html)
+    if moderni:
+        score += min(20, 5 * len(moderni))
+        reasons.append("✓ Známky nového webu: " + ", ".join(moderni))
+
+    # 12. Online objednávky / košík → web, který prodává, nepřestavujeme.
+    # Naše ukázka má jen tlačítko „Zavolat“, pro takový podnik je to krok zpět.
+    obchod = ma_online_objednavky(html)
+    if obchod:
+        reasons.append(f"{ZNACKA_OBJEDNAVEK} Online objednávky na webu ({obchod})")
+
     score = max(0, min(100, score))
     return score, reasons
+
+
+ZNACKA_OBJEDNAVEK = "🛒"
+
+
+def roky_v_paticce(text, je_paticka=True):
+    """Letopočty 2005 až příští rok z patičky.
+
+    Bez značky <footer> se čte konec HTML, kde bývají skripty: „2000“ z časovače
+    tam dřív vyšlo jako „Copyright rok 2000 – starý web“ (kvetinynyrany.cz,
+    15. 12. 2026). Mimo patičku se proto bere jen rok hned u © / copyright.
+    """
+    from datetime import date
+    strop = date.today().year + 1
+    if je_paticka:
+        nalezene = re.findall(r"(?<![\d.,])(20[0-3]\d)(?![\d.,]?\d)", text or "")
+    else:
+        nalezene = re.findall(r"(?:©|&copy;|copyright)[^<>]{0,40}?(20[0-3]\d)(?!\d)", text or "", re.I)
+        nalezene += re.findall(r"(?<!\d)(20[0-3]\d)\s*(?:©|&copy;)", text or "")
+    return [int(r) for r in nalezene if 2005 <= int(r) <= strop]
+
+_ZNAMKY_MODERNIHO = (
+    ("strukturovaná data", r'application/ld\+json'),
+    ("náhledy pro sdílení", r'property=["\']og:title'),
+    ("líné načítání obrázků", r'loading=["\']lazy'),
+    ("obrázky WebP/AVIF", r'\.(?:webp|avif)\b'),
+    ("obrázky podle šířky displeje", r'\bsrcset=|<picture\b'),
+    ("jazykové verze", r'hreflang='),
+    ("moderní sestavení", r'/_next/|__nuxt|data-astro|/_astro/|type=["\']module'),
+)
+
+
+def znamky_moderniho_webu(html):
+    """Seznam známek, že web vznikl nebo se přestavěl v posledních letech."""
+    h = (html or "").lower()
+    return [nazev for nazev, vzor in _ZNAMKY_MODERNIHO if re.search(vzor, h)]
+
+
+# Viditelný text stránky (tlačítka, odkazy). V kódu šablon se „add_to_cart“
+# vyskytuje i u webů bez obchodu (Webnode), proto se skripty nečtou.
+_OBJEDNAVKY_TEXT = (
+    "do košíku", "do košíka", "nákupní košík", "nákupný košík",
+    "objednat online", "objednať online", "online objednávk",
+    "add to cart", "ajouter au panier", "commander en ligne",
+    "lägg i varukorg", "beställ online",
+)
+# Odkaz na košík nebo pokladnu.
+_OBJEDNAVKY_ODKAZ = re.compile(r"/(?:kosik|kosik|cart|checkout|panier|varukorg)(?:[/?#.]|$)")
+# Obchodní platformy, které se na web bez obchodu nedávají.
+_OBJEDNAVKY_PLATFORMA = ("woocommerce", "shoptet", "cdn.shopify", "myshopify")
+
+
+def ma_online_objednavky(html):
+    """Vrátí nalezenou značku košíku / online objednávky, jinak prázdný řetězec."""
+    if not html:
+        return ""
+    soup = BeautifulSoup(html, "html.parser")
+    for a in soup.find_all("a", href=True):
+        if _OBJEDNAVKY_ODKAZ.search(a["href"].lower()):
+            return "odkaz " + a["href"][:40]
+    for t in soup(["script", "style", "noscript"]):
+        t.decompose()
+    text = " ".join(soup.get_text(" ").lower().split())
+    for fraze in _OBJEDNAVKY_TEXT:
+        if fraze in text:
+            return fraze
+    h = html.lower()
+    for platforma in _OBJEDNAVKY_PLATFORMA:
+        if platforma in h:
+            return platforma
+    return ""
 
 
 # ─── KROK 2: SCREENSHOT + CLAUDE VISION ──────────────────────────────────────
@@ -296,7 +382,10 @@ def assess_website(url, screenshots_dir="output/screenshots"):
     # Threshold: weby pod tímto skóre mají zastaralý design/kód a profitovaly by z redesignu
     # S Vision je analýza přesnější → nižší threshold stačí; bez Vision → přísnější (75)
     threshold = 60 if vision_info else 75
-    if final_score < threshold:
+    if any(r.startswith(ZNACKA_OBJEDNAVEK) for r in tech_reasons):
+        # Web s košíkem nebo online objednávkami je funkční obchodní nástroj.
+        verdict = "ok_web"
+    elif final_score < threshold:
         verdict = "spatny_web"
     else:
         verdict = "ok_web"

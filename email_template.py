@@ -1120,6 +1120,42 @@ def generate_followup_se(name, demo_url, final=False, source=""):
     return subject, plain, html
 
 
+def nalezy_webu(reasons):
+    """Co o webu doopravdy zjistila technická analýza (website_analyzer).
+
+    mobil = chybí viewport, web se na telefonu nepřizpůsobí
+    stare = nalezené zastaralé technologie nebo starý rok v patičce
+    """
+    r = [str(x) for x in (reasons or [])]
+    spatne = [x for x in r if x.startswith("❌")]
+    return {
+        "mobil": any("viewport" in x for x in spatne),
+        "stare": any("viewport" not in x for x in spatne),
+    }
+
+
+def problemy_webu(domain, nalezy):
+    """Odrážky a nadpis sekce pro podnik, který web má.
+
+    Tvrzení o jejich webu jen tam, kde je analýza potvrdila. Jinak obecně
+    platné věty, které nejdou vyvrátit jedním testem rychlosti.
+    """
+    if not nalezy["mobil"] and not nalezy["stare"]:
+        return [
+            "přes 70 % lidí dnes hledá z telefonu a rozhoduje se během pár vteřin",
+            "zákazník chce hned vidět, co nabízíte, ukázky práce a jak vás kontaktovat",
+            "Google a AI vyhledávače dávají přednost rychlým a přehledným webům",
+        ], "Na co se dnes u webu hledí"
+    body = []
+    if nalezy["mobil"]:
+        body.append(f"web {domain} není plně přizpůsobený pro mobily – přitom přes 70 % lidí hledá z telefonu")
+    if nalezy["stare"]:
+        body.append("starší design a technologie snižují pozici ve vyhledávačích Google")
+    body.append("zákazník chce hned vidět, co nabízíte, a proč si vybrat právě vás")
+    body.append("Google a AI vyhledávače dávají přednost moderním webům s rychlým načítáním")
+    return body, "Co je teď problém"
+
+
 def generate_email(restaurant, demo_url="", city="Praha"):
     # Slovenský trh má vlastní texty; česká větev níž se ho netýká.
     if market_of(restaurant.get("industry", "")) == "sk":
@@ -1182,31 +1218,35 @@ def generate_email(restaurant, demo_url="", city="Praha"):
                 f"můžeme pobavit spíš o jeho modernizaci.)"
             )
     else:
+        # 15. 12. 2026: o mobilech a starých technologiích píšeme jen tomu, u koho
+        # to analýza opravdu našla (Florance Znojmo dostala „není pro mobily“
+        # k měsíc starému webu, který v mobilním testu Googlu vychází na 91–100).
+        nalezy = nalezy_webu(restaurant.get("reasons"))
+        cil = ("aby lépe fungoval na mobilech, rychleji se načítal a výš se zobrazoval ve vyhledávačích"
+               if nalezy["mobil"] else
+               "aby na první pohled ukázal, co děláte, a přivedl vám víc zákazníků z vyhledávačů")
         if osobni:
             intro = (
                 f"Dobrý den,\n\n"
                 f"{kdo} pro {ind_name_gen} v Česku. Díval jsem se na váš web {domain} a napadlo mě, "
-                f"že by zasloužil modernizaci – aby lépe fungoval na mobilech, rychleji se načítal "
-                f"a výš se zobrazoval ve vyhledávačích.{rating_note}"
+                f"že by zasloužil modernizaci – {cil}.{rating_note}"
             )
         else:
             intro = (
                 f"Dobrý den,\n\n"
                 f"{kdo} pro {ind_name_gen} v Česku. Dívali jsme se na váš web {domain} a napadlo nás, "
-                f"že by zasloužil modernizaci – aby lépe fungoval na mobilech, rychleji se načítal "
-                f"a výš se zobrazoval ve vyhledávačích.{rating_note}"
+                f"že by zasloužil modernizaci – {cil}.{rating_note}"
             )
 
     # Sekce problémů
-    problems = texts["problemy_bez_webu"] if category == "bez_webu" else [
-        f"web {domain} není plně přizpůsobený pro mobily – přitom přes 70 % lidí hledá z telefonu",
-        "starší design a technologie snižují pozici ve vyhledávačích Google",
-        "chybí jasná prezentace toho, co nabízíte, a proč si vybrat právě vás",
-        "Google a AI vyhledávače dávají přednost moderním webům s rychlým načítáním",
-    ]
+    if category == "bez_webu":
+        problems = texts["problemy_bez_webu"]
+        problems_title = "Co je teď problém"
+    else:
+        problems, problems_title = problemy_webu(domain, nalezy)
     problems_formatted = "\n".join(f"• {p}" for p in problems[:4])
 
-    problems_section = f"Co je teď problém\n{problems_formatted}"
+    problems_section = f"{problems_title}\n{problems_formatted}"
 
     # Sekce řešení
     reseni = texts["reseni"]
@@ -1288,7 +1328,7 @@ def generate_email(restaurant, demo_url="", city="Praha"):
     pixel = _tracking_pixel_html(slug)
     html_body = f"""<div style="font-family: Arial, sans-serif; font-size: 15px; line-height: 1.7; color: #222; max-width: 680px;">
 <p>{intro_html}</p>
-<p><strong>Co je teď problém</strong><br>{problems_formatted.replace(chr(10), '<br>')}</p>
+<p><strong>{problems_title}</strong><br>{problems_formatted.replace(chr(10), '<br>')}</p>
 <p><strong>Jak to vyřešíme</strong><br>{reseni_formatted.replace(chr(10), '<br>')}</p>
 <p><strong>Co to přinese</strong><br>{prinosy_formatted.replace(chr(10), '<br>')}</p>
 <p>{demo_html}</p>
