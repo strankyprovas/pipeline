@@ -639,12 +639,6 @@ INDUSTRY_TEXTS = {
 # ─────────────────────────────────────────────────────────────────────────────
 from config import SK_SENDER_COMPANY, SK_SENDER_WEBSITE
 
-# Cena na slovenském webu: 249 € ročně se vším (doména, hosting, úpravy),
-# nic předem. Česká AI varianta mailu cenu uvádí (500 Kč měsíčně se vším),
-# slovenský mail ji uvádí stejně, jen přepočtenou na slovenskou nabídku.
-SK_CENA_VETA = ("Celé to stojí 249 € ročne, v cene je doména, hosting aj všetky "
-                "úpravy a vopred sa neplatí nič.")
-
 # Jedna věta na konci každého slovenského mailu (odhlášení).
 SK_ODHLASENIE = ("Ak si neželáte, aby som vám ešte písal, stačí odpovedať na "
                  "tento e-mail a viac sa neozvem.")
@@ -701,71 +695,129 @@ def sk_subject(name, category) -> str:
     return f"{name} – pripravil som vám ukážku nového webu"
 
 
+# ─────────────────────────────────────────────────────────────────────────────
+# První mail zahraničních trhů (sk, fr, se, fi) má od 15. 12. 2026 stejnou
+# stavbu i obsah jako český mail: úvod, problém, řešení, přínos, ukázka, výzva,
+# odkaz na oborovou podstránku. Texty jsou v texty_trhu.py. Nikde se nepíše,
+# z jaké země píšeme, neuvádějí se české weby jako reference, nenabízí se hovor
+# a neuvádí se cena (stejně jako v českém mailu; cena se řeší až v odpovědi).
+# ─────────────────────────────────────────────────────────────────────────────
+from texty_trhu import TEXTY as _TEXTY_TRHU, PODSTRANKA as _PODSTRANKA_TRHU
+
+def _bloky_prvniho_mailu(trh, restaurant, kde, pro_koho, web):
+    """Tělo prvního mailu jako seznam bloků pro _blok_mailu(): text = odstavec,
+    ("odrazky", nadpis, [body]), ("ukazka", uvod, po), ("maly", text, url)."""
+    t = _TEXTY_TRHU[trh]
+    name = restaurant.get("name", "")
+    category = restaurant.get("category", "bez_webu")
+    website = restaurant.get("website", "")
+    domena = website.replace("https://", "").replace("http://", "").rstrip("/") if website else ""
+    if domena.startswith("www."):
+        domena = domena[4:]
+    obor = (restaurant.get("industry") or "").rsplit("_", 1)[0]
+    if obor not in t["obory"]:
+        obor = t["vychozi_obor"]
+    texty = t["obory"][obor]
+    kdo = t["kdo"].format(pro_koho=pro_koho)
+
+    bloky = []
+    if category == "bez_webu":
+        bloky.append(f"{kdo} {t['bez_webu'].format(nazev=name, kde=kde)}")
+        bloky.append(t["zavorka"])
+        bloky.append(("odrazky", t["n_problem"], texty["problemy"][:4]))
+    else:
+        nalezy = nalezy_webu(restaurant.get("reasons"))
+        cil = t["cil_mobil"] if nalezy["mobil"] else t["cil_obecny"]
+        bloky.append(f"{kdo} {t['spatny_web'].format(domena=domena, cil=cil)}")
+        if not nalezy["mobil"] and not nalezy["stare"]:
+            bloky.append(("odrazky", t["n_obecne"], list(t["obecne"])))
+        else:
+            body = []
+            if nalezy["mobil"]:
+                body.append(t["nalez_mobil"].format(domena=domena))
+            if nalezy["stare"]:
+                body.append(t["nalez_stare"])
+            bloky.append(("odrazky", t["n_problem"], body + list(t["nalez_vzdy"])))
+    bloky.append(("odrazky", t["n_reseni"], texty["reseni"]))
+    bloky.append(("odrazky", t["n_prinosy"], texty["prinosy"]))
+    bloky.append(("ukazka", t["ukazka"].format(nazev=name), t["po_ukazce"]))
+    bloky.append(t["vyzva"])
+    bloky.append(("maly", t["podstranka"].format(pro_koho=pro_koho),
+                  f"{web}/{_PODSTRANKA_TRHU.get(obor, 'sluzby')}/"))
+    return bloky
+
+
+def _blok_mailu(blok, demo_url):
+    """Jeden blok z _bloky_prvniho_mailu() jako (plain, html). Ukázka bez
+    adresy vrací (None, "") a do mailu se nedostane."""
+    import html as _html
+    e = _html.escape
+    druh = blok[0]
+    if druh == "odrazky":
+        _, nadpis, body = blok
+        plain = nadpis + "\n" + "\n".join(f"• {b}" for b in body)
+        html = (f"<p><strong>{e(nadpis)}</strong><br>"
+                + "<br>".join(f"• {e(b)}" for b in body) + "</p>\n")
+        return plain, html
+    if druh == "ukazka":
+        _, uvod, po = blok
+        if not demo_url:
+            return None, ""
+        plain = f"{uvod}\n→ {demo_url}\n{po}"
+        html = (f'<p>{e(uvod)}<br>→ <a href="{e(demo_url, quote=True)}">{e(demo_url)}</a>'
+                f"<br>{e(po)}</p>\n")
+        return plain, html
+    _, text, url = blok  # "maly"
+    viditelna = url.replace("https://", "").rstrip("/")
+    plain = f"{text} {url}"
+    html = (f'<p style="font-size:13px;color:#8a8a8a;">{e(text)} '
+            f'<a href="{e(url, quote=True)}" style="color:#8f6230;">{e(viditelna)}</a></p>\n')
+    return plain, html
+
+
+
 def generate_email_sk(restaurant, demo_url="", city=""):
-    """Slovenský oslovovací mail (obory *_sk). Oborová slova bere z industries
-    (sk_pre_koho, sk_hladanie, sk_podnik, sk_k_nemu, sk_referencie). Dvě varianty podle kategorie:
-    bez_webu / spatny_web. Vrací stejný slovník jako generate_email()."""
+    """Slovenský oslovovací mail (obory *_sk). Stejná stavba jako český mail,
+    texty v texty_trhu.py, oborové slovo z industries (sk_pre_koho). Dvě
+    varianty podle kategorie: bez_webu / spatny_web. Vrací stejný slovník
+    jako generate_email()."""
     import html as _html
 
     name = restaurant.get("name", "")
-    website = restaurant.get("website", "")
     category = restaurant.get("category", "bez_webu")
-    domain = website.replace("https://", "").replace("http://", "").rstrip("/") if website else ""
-    if domain.startswith("www."):
-        domain = domain[4:]
     kde = SK_CITY_LOCATIVE.get(city or "", "")
-
-    subject = sk_subject(name, category)
-
     ind = get_industry(restaurant.get("industry", "psycholog_sk"))
     pre_koho = ind.get("sk_pre_koho", "pre psychológov a terapeutov")
-    hladanie = ind.get("sk_hladanie", "psychológov")
-    podnik = ind.get("sk_podnik", "vašu prax")
-    k_nemu = ind.get("sk_k_nemu", "k nej")
-    referencie = ind.get("sk_referencie", SK_REFERENCIE)
 
-    uvod = (f"volám sa Matyáš a robím weby {pre_koho}. "
-            f"Pri hľadaní {hladanie}{' ' + kde if kde else ''} som narazil na {podnik} ({name})")
-    if category == "bez_webu":
-        odstavec1 = (f"{uvod} a vlastný web som {k_nemu} nikde nenašiel. "
-                     f"Skúsil som vám preto pripraviť ukážku, ako by mohol vyzerať:")
-        po_ukazke = ("Texty aj fotky sú zatiaľ len ilustračné, vymenil by som ich za vaše. "
-                     "Ak web máte a ja som ho len prehliadol, ospravedlňujem sa a pokojne ma opravte.")
-    else:
-        odstavec1 = (f"{uvod} a pozrel som si váš web {domain}. Myslím, že by mu pomohla "
-                     f"modernejšia podoba, hlavne aby sa dobre čítal na mobile a rýchlo sa načítal. "
-                     f"Skúsil som vám preto pripraviť ukážku, ako by mohol vyzerať nový:")
-        po_ukazke = "Texty aj fotky sú zatiaľ len ilustračné, použil by som vaše."
-
-    reference = (f"Doteraz som robil weby hlavne v Česku, napríklad {referencie}, "
-                 f"a teraz začínam aj na Slovensku. {SK_CENA_VETA}")
-    cta = "Ak by vás to zaujalo, stačí odpísať na tento e-mail a dohodneme sa na ďalšom."
+    bloky = _bloky_prvniho_mailu("sk", restaurant, f" {kde}" if kde else "", pre_koho,
+                                 SK_SENDER_WEBSITE)
     podpis_plain = f"S pozdravom\n{SK_PODPIS[0]}\n{SK_PODPIS[1]}, {SK_PODPIS[2]}"
 
-    casti = ["Dobrý deň,", odstavec1]
-    if demo_url:
-        casti.append(demo_url)
-    casti += [po_ukazke, reference, cta, podpis_plain, SK_ODHLASENIE]
-    body = "\n\n".join(casti)
-
     e = _html.escape
-    demo_html = f'<p><a href="{e(demo_url, quote=True)}">{e(demo_url)}</a></p>\n' if demo_url else ""
+    casti, html_casti = ["Dobrý deň,"], ["<p>Dobrý deň,</p>\n"]
+    for b in bloky:
+        if isinstance(b, tuple):
+            plain, html = _blok_mailu(b, demo_url)
+            if plain is None:
+                continue
+            casti.append(plain)
+            html_casti.append(html)
+        else:
+            casti.append(b)
+            html_casti.append(f"<p>{e(b)}</p>\n")
+    casti += [podpis_plain, SK_ODHLASENIE]
+    body = "\n\n".join(casti)
     html_body = (
         '<div style="font-family: Arial, sans-serif; font-size: 15px; line-height: 1.7; color: #222; max-width: 680px;">\n'
-        f"<p>Dobrý deň,</p>\n"
-        f"<p>{e(odstavec1)}</p>\n"
-        f"{demo_html}"
-        f"<p>{e(po_ukazke)}</p>\n"
-        f"<p>{e(reference)}</p>\n"
-        f"<p>{e(cta)}</p>\n"
-        f'<p style="margin-top:24px;">S pozdravom<br>{e(SK_PODPIS[0])}<br>'
-        f'{e(SK_PODPIS[1])}, <a href="{SK_SENDER_WEBSITE}">{e(SK_PODPIS[2])}</a></p>\n'
-        f'<p style="font-size:12px;color:#9a9a9a;margin-top:18px;border-top:1px solid #eee;padding-top:12px;">{e(SK_ODHLASENIE)}</p>\n'
-        "</div>"
+        + "".join(html_casti)
+        + f'<p style="margin-top:24px;">S pozdravom<br>{e(SK_PODPIS[0])}<br>'
+          f'{e(SK_PODPIS[1])}, <a href="{SK_SENDER_WEBSITE}">{e(SK_PODPIS[2])}</a></p>\n'
+        + f'<p style="font-size:12px;color:#9a9a9a;margin-top:18px;border-top:1px solid #eee;padding-top:12px;">{e(SK_ODHLASENIE)}</p>\n'
+        + "</div>"
     )
 
-    return {"subject": subject, "body": body, "html_body": html_body, "to_name": name,
-            "ab_variant": "sk", "framing": "sk"}
+    return {"subject": sk_subject(name, category), "body": body, "html_body": html_body,
+            "to_name": name, "ab_variant": "sk", "framing": "sk"}
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -783,12 +835,6 @@ def generate_email_sk(restaurant, demo_url="", city=""):
 # ─────────────────────────────────────────────────────────────────────────────
 from config import (FR_SENDER_COMPANY, FR_SENDER_EMAIL, FR_SENDER_LEGAL,
                     FR_SENDER_WEBSITE)
-
-# Cena francouzské nabídky: 349 € ročně se vším.
-FR_PRIX = ("Le site coûte 349 € par an, tout compris : nom de domaine, "
-           "hébergement et modifications. Vous ne payez rien avant la mise en ligne.")
-FR_PRIX_RAPPEL = ("Pour rappel, le site coûte 349 € par an, nom de domaine, "
-                  "hébergement et modifications compris.")
 
 FR_SIGNATURE = ("Matyáš Vrba", FR_SENDER_COMPANY, FR_SENDER_WEBSITE.replace("https://", ""))
 
@@ -856,6 +902,12 @@ def _fr_assemble(odstavce, demo_url, source):
                 casti.append(demo_url)
                 html_casti.append(f'<p><a href="{e(demo_url, quote=True)}">{e(demo_url)}</a></p>\n')
             continue
+        if isinstance(o, tuple):
+            plain, html = _blok_mailu(o, demo_url)
+            if plain is not None:
+                casti.append(plain)
+                html_casti.append(html)
+            continue
         casti.append(o)
         html_casti.append(f"<p>{e(o)}</p>\n")
     casti += [podpis_plain, mentions]
@@ -873,47 +925,19 @@ def _fr_assemble(odstavce, demo_url, source):
 
 
 def generate_email_fr(restaurant, demo_url="", city=""):
-    """Francouzský oslovovací mail (obory *_fr). Oborová slova bere z industries
-    (fr_pour_qui, fr_recherche, fr_entreprise, fr_son_nom, fr_references). Dvě
+    """Francouzský oslovovací mail (obory *_fr). Stejná stavba jako český mail,
+    texty v texty_trhu.py, oborové slovo z industries (fr_pour_qui). Dvě
     varianty podle kategorie: bez_webu / spatny_web. Vrací stejný slovník jako
     generate_email()."""
     name = restaurant.get("name", "")
-    website = restaurant.get("website", "")
     category = restaurant.get("category", "bez_webu")
-    domain = website.replace("https://", "").replace("http://", "").rstrip("/") if website else ""
-    if domain.startswith("www."):
-        domain = domain[4:]
     ou = fr_a_ville(city)
-
     ind = get_industry(restaurant.get("industry", "elektrikar_fr"))
     pour_qui = ind.get("fr_pour_qui", "pour les artisans et les indépendants")
-    recherche = ind.get("fr_recherche", "des professionnels")
-    entreprise = ind.get("fr_entreprise", "votre entreprise")
-    son_nom = ind.get("fr_son_nom", "à son nom")
-    references = ind.get("fr_references", FR_REFERENCES)
 
-    intro = (f"Je m'appelle Matyáš et je crée des sites internet {pour_qui}. "
-             f"En cherchant {recherche}{' ' + ou + ' et aux alentours' if ou else ''}, "
-             f"je suis tombé sur {entreprise} ({name})")
-    if category == "bez_webu":
-        p1 = (f"{intro} et je n'ai pas trouvé de site internet {son_nom}. Je me suis donc "
-              f"permis de préparer une maquette pour vous montrer à quoi il pourrait ressembler :")
-        p2 = ("Les textes et les photos sont pour l'instant des exemples, je les remplacerais "
-              "par les vôtres. Si vous avez déjà un site et qu'il m'a échappé, je vous prie de "
-              "m'excuser, n'hésitez pas à me le signaler.")
-    else:
-        p1 = (f"{intro} et j'ai regardé votre site {domain}. Je pense qu'une version plus "
-              f"moderne lui ferait du bien, surtout pour qu'il soit agréable à lire sur un "
-              f"téléphone et qu'il se charge vite. Je me suis donc permis de préparer une "
-              f"maquette pour vous montrer à quoi pourrait ressembler le nouveau :")
-        p2 = ("Les textes et les photos sont pour l'instant des exemples, je les remplacerais "
-              "par les vôtres.")
-    p3 = FR_PRIX
-    p4 = ("Si cela vous intéresse, il suffit de répondre à cet e-mail et nous verrons "
-          "la suite ensemble.")
-
-    body, html_body = _fr_assemble([p1, None, p2, p3, p4], demo_url,
-                                   restaurant.get("contact_source", ""))
+    bloky = _bloky_prvniho_mailu("fr", restaurant, f" {ou}" if ou else "", pour_qui,
+                                 FR_SENDER_WEBSITE)
+    body, html_body = _fr_assemble(bloky, demo_url, restaurant.get("contact_source", ""))
     return {"subject": fr_subject(name, category), "body": body, "html_body": html_body,
             "to_name": name, "ab_variant": "fr", "framing": "fr"}
 
@@ -932,7 +956,6 @@ def generate_followup_fr(name, demo_url, final=False, source=""):
             ("Si vous avez des questions ou si cela vous intéresse, il suffit de répondre "
              "à cet e-mail. Et si ce n'est pas le bon moment, aucun souci : dites-le-moi "
              "et je ne vous relancerai plus."),
-            FR_PRIX_RAPPEL,
         ]
     else:
         subject = f"{name} – dernier message au sujet de votre maquette"
@@ -965,12 +988,6 @@ def generate_followup_fr(name, demo_url, final=False, source=""):
 # ─────────────────────────────────────────────────────────────────────────────
 from config import (SE_SENDER_COMPANY, SE_SENDER_EMAIL, SE_SENDER_LEGAL,
                     SE_SENDER_WEBSITE)
-
-# Cena švédské nabídky: 3 990 kr ročně se vším.
-SE_PRIS = ("Hemsidan kostar 3 990 kr per år och då ingår allt: domän, webbhotell "
-           "och ändringar. Du betalar ingenting förrän sidan är publicerad.")
-SE_PRIS_PAMINNELSE = ("Hemsidan kostar som sagt 3 990 kr per år, och då ingår domän, "
-                      "webbhotell och ändringar.")
 
 SE_SIGNATURE = ("Matyáš Vrba", SE_SENDER_COMPANY, SE_SENDER_WEBSITE.replace("https://", ""))
 
@@ -1023,6 +1040,12 @@ def _se_assemble(odstavce, demo_url, source):
                 casti.append(demo_url)
                 html_casti.append(f'<p><a href="{e(demo_url, quote=True)}">{e(demo_url)}</a></p>\n')
             continue
+        if isinstance(o, tuple):
+            plain, html = _blok_mailu(o, demo_url)
+            if plain is not None:
+                casti.append(plain)
+                html_casti.append(html)
+            continue
         casti.append(o)
         html_casti.append(f"<p>{e(o)}</p>\n")
     casti += [podpis_plain, uppgifter]
@@ -1040,45 +1063,19 @@ def _se_assemble(odstavce, demo_url, source):
 
 
 def generate_email_se(restaurant, demo_url="", city=""):
-    """Švédský oslovovací mail (obory *_se). Oborová slova bere z industries
-    (se_for_vem, se_sokte, se_foretag, se_references). Dvě varianty podle
-    kategorie: bez_webu / spatny_web. Vrací stejný slovník jako generate_email()."""
+    """Švédský oslovovací mail (obory *_se). Stejná stavba jako český mail,
+    texty v texty_trhu.py, oborové slovo z industries (se_for_vem). Dvě
+    varianty podle kategorie: bez_webu / spatny_web. Vrací stejný slovník jako
+    generate_email()."""
     name = restaurant.get("name", "")
-    website = restaurant.get("website", "")
     category = restaurant.get("category", "bez_webu")
-    domain = website.replace("https://", "").replace("http://", "").rstrip("/") if website else ""
-    if domain.startswith("www."):
-        domain = domain[4:]
     mesto = (city or "").strip()
-
     ind = get_industry(restaurant.get("industry", "elektrikar_se"))
     for_vem = ind.get("se_for_vem", "småföretag")
-    sokte = ind.get("se_sokte", "företag")
-    foretag = ind.get("se_foretag", "ditt företag")
-    references = ind.get("se_references", SE_REFERENCES)
 
-    intro = (f"Jag heter Matyáš och gör hemsidor åt {for_vem}. "
-             f"När jag letade efter {sokte}{' i ' + mesto + ' med omnejd' if mesto else ''} "
-             f"hittade jag {foretag} ({name})")
-    if category == "bez_webu":
-        p1 = (f"{intro}, men ingen hemsida. Jag har därför gjort ett förslag på hur "
-              f"en sådan skulle kunna se ut:")
-        p2 = ("Texterna och bilderna är bara exempel än så länge, dem byter jag ut mot "
-              "dina egna. Om du redan har en hemsida som jag har missat ber jag om ursäkt, "
-              "säg gärna till i så fall.")
-    else:
-        p1 = (f"{intro} och tittade på hemsidan {domain}. Jag tror att den skulle må bra "
-              f"av en modernare version, framför allt så att den blir lätt att läsa i "
-              f"mobilen och laddar snabbt. Jag har därför gjort ett förslag på hur en ny "
-              f"skulle kunna se ut:")
-        p2 = ("Texterna och bilderna är bara exempel än så länge, dem byter jag ut mot "
-              "dina egna.")
-    p3 = SE_PRIS
-    p4 = ("Låter det intressant räcker det att svara på det här mejlet, så tar vi "
-          "det därifrån.")
-
-    body, html_body = _se_assemble([p1, None, p2, p3, p4], demo_url,
-                                   restaurant.get("contact_source", ""))
+    bloky = _bloky_prvniho_mailu("se", restaurant, f" i {mesto}" if mesto else "", for_vem,
+                                 SE_SENDER_WEBSITE)
+    body, html_body = _se_assemble(bloky, demo_url, restaurant.get("contact_source", ""))
     return {"subject": se_subject(name, category), "body": body, "html_body": html_body,
             "to_name": name, "ab_variant": "se", "framing": "se"}
 
@@ -1097,7 +1094,6 @@ def generate_followup_se(name, demo_url, final=False, source=""):
             ("Har du frågor eller är intresserad räcker det att svara på det här mejlet. "
              "Och passar det inte just nu är det helt okej, säg bara till så hör jag "
              "inte av mig igen."),
-            SE_PRIS_PAMINNELSE,
         ]
     else:
         subject = f"{name} – sista mejlet om förslaget på hemsida"
@@ -1178,12 +1174,6 @@ from config import (FI_SENDER_COMPANY, FI_SENDER_EMAIL, FI_SENDER_LEGAL,
 # pro ruční zápis odhlášených (send_drafts.py, followups_fi.py).
 FI_ODHLASENI = "LOPETA"
 
-# Cena finské nabídky: 349 € ročně se vším (stejná jako ve Francii).
-FI_HINTA = ("Kotisivut maksavat 349 € vuodessa, ja hintaan sisältyy kaikki: verkkotunnus, "
-            "ylläpito ja muutokset. Ette maksa mitään ennen kuin sivut on julkaistu.")
-FI_HINTA_MUISTUTUS = ("Kotisivut maksavat edelleen 349 € vuodessa, ja hintaan sisältyvät "
-                      "verkkotunnus, ylläpito ja muutokset.")
-
 FI_SIGNATURE = ("Matyáš Vrba", FI_SENDER_COMPANY, FI_SENDER_WEBSITE.replace("https://", ""))
 
 # Odkud adresu máme — podle zdroje kontaktu (main.py: contact_source).
@@ -1234,6 +1224,12 @@ def _fi_assemble(odstavce, demo_url, source):
                 casti.append(demo_url)
                 html_casti.append(f'<p><a href="{e(demo_url, quote=True)}">{e(demo_url)}</a></p>\n')
             continue
+        if isinstance(o, tuple):
+            plain, html = _blok_mailu(o, demo_url)
+            if plain is not None:
+                casti.append(plain)
+                html_casti.append(html)
+            continue
         casti.append(o)
         html_casti.append(f"<p>{e(o)}</p>\n")
     casti += [podpis_plain, tiedot]
@@ -1251,45 +1247,19 @@ def _fi_assemble(odstavce, demo_url, source):
 
 
 def generate_email_fi(restaurant, demo_url="", city=""):
-    """Finský oslovovací mail (obory *_fi). Oborová slova bere z industries
-    (fi_for_vem, fi_sokte, fi_foretag, fi_references). Dvě varianty podle
-    kategorie: bez_webu / spatny_web. Vrací stejný slovník jako generate_email()."""
+    """Finský oslovovací mail (obory *_fi). Stejná stavba jako český mail,
+    texty v texty_trhu.py, oborové slovo z industries (fi_for_vem). Dvě
+    varianty podle kategorie: bez_webu / spatny_web. Název města se neskloňuje,
+    stojí v závorce za názvem podniku. Vrací stejný slovník jako generate_email()."""
     name = restaurant.get("name", "")
-    website = restaurant.get("website", "")
     category = restaurant.get("category", "bez_webu")
-    domain = website.replace("https://", "").replace("http://", "").rstrip("/") if website else ""
-    if domain.startswith("www."):
-        domain = domain[4:]
     mesto = (city or "").strip()
-
     ind = get_industry(restaurant.get("industry", "elektrikar_fi"))
     for_vem = ind.get("fi_for_vem", "pienyrityksille")
-    sokte = ind.get("fi_sokte", "yrityksiä")
-    foretag = ind.get("fi_foretag", "yrityksenne")
-    references = ind.get("fi_references", FI_REFERENCES)
 
-    intro = (f"Olen Matyáš ja teen kotisivuja {for_vem}. "
-             f"Etsin {sokte}{' alueelta ' + mesto + ' lähikuntineen' if mesto else ''} "
-             f"ja löysin {foretag} ({name})")
-    if category == "bez_webu":
-        p1 = (f"{intro}, mutta en löytänyt kotisivujanne. Tein siksi ehdotuksen "
-              f"siitä, miltä ne voisivat näyttää:")
-        p2 = ("Tekstit ja kuvat ovat toistaiseksi vain esimerkkejä, ja vaihdan ne teidän "
-              "omiinne. Jos teillä on jo kotisivut ja ne jäivät minulta huomaamatta, "
-              "pahoittelen. Kertokaa siinä tapauksessa, niin tiedän.")
-    else:
-        p1 = (f"{intro} sekä kotisivunne osoitteessa {domain}. Uskon, että sivut hyötyisivät "
-              f"uudemmasta versiosta, ennen kaikkea siksi, että ne olisi helppo lukea "
-              f"puhelimella ja ne latautuisivat nopeasti. Tein siksi ehdotuksen siitä, "
-              f"miltä uudet sivut voisivat näyttää:")
-        p2 = ("Tekstit ja kuvat ovat toistaiseksi vain esimerkkejä, ja vaihdan ne teidän "
-              "omiinne.")
-    p3 = FI_HINTA
-    p4 = ("Jos ehdotus kiinnostaa, riittää, että vastaatte tähän viestiin, niin "
-          "jatketaan siitä.")
-
-    body, html_body = _fi_assemble([p1, None, p2, p3, p4], demo_url,
-                                   restaurant.get("contact_source", ""))
+    bloky = _bloky_prvniho_mailu("fi", restaurant, f", {mesto}" if mesto else "", for_vem,
+                                 FI_SENDER_WEBSITE)
+    body, html_body = _fi_assemble(bloky, demo_url, restaurant.get("contact_source", ""))
     return {"subject": fi_subject(name, category), "body": body, "html_body": html_body,
             "to_name": name, "ab_variant": "fi", "framing": "fi"}
 
@@ -1308,7 +1278,6 @@ def generate_followup_fi(name, demo_url, final=False, source=""):
             ("Jos teillä on kysyttävää tai ehdotus kiinnostaa, riittää, että vastaatte "
              "tähän viestiin. Ja jos asia ei ole nyt ajankohtainen, sekin on täysin "
              "ymmärrettävää. Kertokaa vain, niin en ota enää yhteyttä."),
-            FI_HINTA_MUISTUTUS,
         ]
     else:
         subject = f"{name} – viimeinen viesti kotisivuehdotuksesta"

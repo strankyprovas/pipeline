@@ -55,7 +55,7 @@ FR_SENDER_EMAIL = "contact@sitespourvous.fr"
 FR_SENDER_COMPANY = "Sites Pour Vous"
 FR_SENDER_WEBSITE = "https://sitespourvous.fr"
 # Kdo za značkou stojí (povinná identifikace odesílatele obchodního sdělení).
-FR_SENDER_LEGAL = "StránkyProVás, République tchèque, IČO 23572400"
+FR_SENDER_LEGAL = "StránkyProVás, IČO 23572400"
 
 # ── Švédsko (připravená větev od 12/2026, výchozí stav VYPNUTO) ───────────────
 # Švédské drafty nesou hlavičku X-SPV-Market: se a send_drafts.py je posílá
@@ -66,7 +66,7 @@ SE_SENDER_EMAIL = "kontakt@hemsidorfordig.se"
 SE_SENDER_COMPANY = "Hemsidor för dig"
 SE_SENDER_WEBSITE = "https://hemsidorfordig.se"
 # Kdo za značkou stojí (identifikace odesílatele, marknadsföringslagen 20 §).
-SE_SENDER_LEGAL = "StránkyProVás, Tjeckien, IČO 23572400"
+SE_SENDER_LEGAL = "StránkyProVás, IČO 23572400"
 
 # ── Finsko (připravená větev od 12/2026, výchozí stav VYPNUTO) ────────────────
 # Finské drafty nesou hlavičku X-SPV-Market: fi a send_drafts.py je posílá
@@ -78,7 +78,7 @@ FI_SENDER_COMPANY = "Verkkosivut sinulle"
 FI_SENDER_WEBSITE = "https://verkkosivutsinulle.fi"
 # Kdo za značkou stojí (identifikace odesílatele; zákon o službách elektronické
 # komunikace 917/2014, § 200–202).
-FI_SENDER_LEGAL = "StránkyProVás, Tšekki, IČO 23572400"
+FI_SENDER_LEGAL = "StránkyProVás, IČO 23572400"
 
 PIXEL_BASE_URL = "https://script.google.com/macros/s/AKfycbygnUk6Q7Z3EzWA-rNXFUyzNxgeLWeDEZ41z7QMHqEuFhFOGVVM9xf71tTBAqdKBNSk/exec"
 

@@ -24,7 +24,7 @@ SCHRANKA = "info@verkkosivutsinulle.fi"
 OBORY = ("elektrikar_fi", "kvetinarstvi_fi", "masaze_fi")
 REPA = {"elektrikar_fi": "elektrikar-fi", "kvetinarstvi_fi": "kvetinarstvi-fi", "masaze_fi": "masaze-fi"}
 
-# š a ž finština v přejatých slovech používá (Tšekki), proto tu nejsou.
+# š a ž finština v přejatých slovech používá, proto tu nejsou.
 CESKE_ZNAKY = re.compile(r"[ěčřýůťďňĚČŘÝŮŤĎŇ]")
 # Francouzské a švédské znaky a slova, která ve finském textu nemají co dělat.
 FR_ZNAKY = re.compile(r"[èêàçùœûîôÈÊÀÇŒ«»]")
@@ -121,7 +121,7 @@ def t_trh():
     ok(config.FI_SENDER_EMAIL == SCHRANKA, "odesílací schránka Finska")
     ok(config.FI_SENDER_COMPANY == "Verkkosivut sinulle", "značka Finska")
     ok(config.FI_SENDER_WEBSITE == "https://verkkosivutsinulle.fi", "web Finska")
-    ok("23572400" in config.FI_SENDER_LEGAL and "Tšekki" in config.FI_SENDER_LEGAL, "právní identita odesílatele")
+    ok(config.FI_SENDER_LEGAL == "StránkyProVás, IČO 23572400", "právní identita odesílatele (bez názvu země)")
 
 
 # ── 2. Šablony a generátor ───────────────────────────────────────────────────
@@ -205,25 +205,31 @@ def t_adresy():
 
 
 # ── 4. Maily ─────────────────────────────────────────────────────────────────
+# 15. 12. 2026: cena v zahraničních mailech není (jako v českém mailu).
+BEZ_CASTKY = re.compile(r"€|\bkr\b|Kč|\bEUR\b|\bSEK\b|249|349|3\s?990")
+
+
 def t_maily():
     import email_template as et
     from email_template import generate_email, generate_followup_fi
     from industries import get_industry
 
     def zaklad(text, co):
-        ok("349 € vuodessa" in text or "viimeinen viesti" in text, f"{co}: chybí cena 349 € vuodessa")
-        ok("3 990" not in text and " kr" not in text and "Kč" not in text, f"{co}: cizí cena")
+        ok(not BEZ_CASTKY.search(text), f"{co}: v mailu nemá být žádná částka: {BEZ_CASTKY.findall(text)}")
         ok("Matyáš Vrba" in text and "Verkkosivut sinulle" in text, f"{co}: chybí odesílatel")
-        ok("StránkyProVás, Tšekki, IČO 23572400" in text, f"{co}: chybí právní identita odesílatele")
+        ok("(StránkyProVás, IČO 23572400)" in text and "tšek" not in text.lower(),
+           f"{co}: právní identita odesílatele bez názvu země")
         ok(SCHRANKA in text and "https://verkkosivutsinulle.fi" in text, f"{co}: chybí adresa a web odesílatele")
         ok("vastatkaa tähän viestiin LOPETA" in text and f"kirjoittakaa osoitteeseen {SCHRANKA}" in text,
            f"{co}: chybí odhlášení (LOPETA + adresa)")
         ok("Tämä on markkinointiviesti." in text and "Se ei maksa mitään." in text, f"{co}: označení nabídky / bezplatné odhlášení")
         ok("Saatte tämän viestin, koska" in text, f"{co}: chybí zdroj adresy")
         ok(text.startswith("Hei,"), f"{co}: oslovení")
-        ok("—" not in text and "\n- " not in text and "•" not in text, f"{co}: pomlčky / odrážky")
+        ok("—" not in text and "\n- " not in text, f"{co}: pomlčky")
+        ok(".cz" not in text and not re.search(r"\b(puhelu|puhelun|puhelua|soittaa|soitan|soitto)\b", text.lower()),
+           f"{co}: česká doména nebo nabídka hovoru")
         ok(not re.search(r"\b(sinä|sinun|sinulle|sinut|sinua)\b", text.replace("Verkkosivut sinulle", "")), f"{co}: tykání (mail má vykat)")
-        ok(not CESKE_ZNAKY.search(text.replace("Matyáš", "").replace("StránkyProVás", "").replace("IČO", "")),
+        ok(not CESKE_ZNAKY.search(text.replace("Matyáš", "").replace("Kryštof", "").replace("StránkyProVás", "").replace("IČO", "")),
            f"{co}: české znaky v textu")
         ok(not FR_ZNAKY.search(text) and not FR_SLOVA.search(text), f"{co}: francouzština v textu")
         ok(not SE_SLOVA.search(text) and "å" not in text.lower(), f"{co}: švédština v textu")
@@ -236,23 +242,35 @@ def t_maily():
         ok(m["framing"] == "fi" and m["ab_variant"] == "fi", f"{o}: framing")
         zaklad(m["body"], f"{o} první mail")
         ok(DEMO in m["body"] and f'href="{DEMO}"' in m["html_body"], f"{o}: odkaz na ukázku")
-        ok("alueelta Tampere lähikuntineen" in m["body"], f"{o}: město v textu")
-        ok(get_industry(o)["fi_references"] not in m["body"] and "Toimin Tšekissä" not in m["body"],
-           f"{o}: mail nezmiňuje působení v Česku ani české reference")
+        ok(f"Tutustuin toimintaanne ({FIRMA['name']}, Tampere) ja" in m["body"], f"{o}: název a město v úvodu")
+        ok(get_industry(o)["fi_references"] not in m["body"], f"{o}: v mailu nemají být české reference")
+        ok(f"moderneja kotisivuja {get_industry(o)['fi_for_vem']}." in m["body"], f"{o}: úvod bez země")
+        poradi = [m["body"].find(x) for x in ("Mikä on nyt ongelmana\n• ", "Näin ratkaisemme sen\n• ",
+                                              "Mitä hyötyä siitä on\n• ", f"\n→ {DEMO}\n",
+                                              "Kerron mielelläni lisää.", "https://verkkosivutsinulle.fi/")]
+        ok(-1 not in poradi and poradi == sorted(poradi), f"{o}: stavba mailu jako u českého: {poradi}")
+        ok(m["body"].count("\n• ") >= 9, f"{o}: odrážky problém / řešení / přínos")
+        ok("<strong>Näin ratkaisemme sen</strong>" in m["html_body"], f"{o}: nadpisy v HTML")
         ok("avoimessa OpenStreetMap-kartassa" in m["body"], f"{o}: zdroj adresy OSM")
-        ok("349 € vuodessa" in m["html_body"] and "viestiin LOPETA" in m["html_body"]
+        ok(not BEZ_CASTKY.search(m["html_body"]) and "viestiin LOPETA" in m["html_body"]
            and "Lähettäjä: Matyáš Vrba" in m["html_body"], f"{o}: HTML verze nemá cenu / odhlášení / odesílatele")
         ok("pixel" not in m["html_body"].lower() and "<img" not in m["html_body"], f"{o}: v mailu nemá být pixel")
     # varianta „špatný web“ a zdroj „web“
     m = generate_email(dict(FIRMA, category="spatny_web", website="https://www.sahkopalvelu-virtanen.fi/",
                             contact_source="web"), demo_url=DEMO, city="Tampere")
     ok(m["subject"].endswith("– tein ehdotuksen uusista kotisivuista"), f"předmět (špatný web): {m['subject']}")
-    ok("kotisivunne osoitteessa sahkopalvelu-virtanen.fi." in m["body"], "špatný web: doména v textu")
+    ok("Tutustuin kotisivuihinne osoitteessa sahkopalvelu-virtanen.fi ja" in m["body"], "špatný web: doména v textu")
+    ok("Mihin kotisivuissa nykyään kiinnitetään huomiota\n• " in m["body"] and "ei toimi kunnolla puhelimella" not in m["body"],
+       "špatný web bez nálezů: jen obecné věty")
+    mm = generate_email(dict(FIRMA, category="spatny_web", website="https://www.sahkopalvelu-virtanen.fi/",
+                             reasons=["❌ Chybí viewport meta tag"]), demo_url=DEMO, city="Tampere")
+    ok("sivusto sahkopalvelu-virtanen.fi ei toimi kunnolla puhelimella" in mm["body"]
+       and "Mikä on nyt ongelmana" in mm["body"], "špatný web s nálezem: tvrzení o mobilu")
     ok("on nähtävillä yrityksenne kotisivuilla." in m["body"], "špatný web: zdroj adresy web")
     zaklad(m["body"], "špatný web")
     # bez města a s neznámým zdrojem
     m = generate_email(dict(FIRMA, contact_source=""), demo_url=DEMO, city="")
-    ok("Etsin sähköasentajia ja löysin yrityksenne" in m["body"], "věta bez města")
+    ok(f"Tutustuin toimintaanne ({FIRMA['name']}) ja" in m["body"], "věta bez města")
     ok("julkisissa lähteissä" in m["body"], "obecný zdroj adresy")
     # připomínky
     for final in (False, True):
@@ -263,12 +281,12 @@ def t_maily():
         ok(DEMO in plain and f'href="{DEMO}"' in html, f"{co}: odkaz na ukázku")
     ok("on yhä nähtävillä" in generate_followup_fi("X", DEMO)[0], "předmět 1. připomínky")
     ok("viimeinen viesti" in generate_followup_fi("X", DEMO, final=True)[0], "předmět poslední zprávy")
-    ok("349 € vuodessa" in generate_followup_fi("X", DEMO)[1], "1. připomínka má připomenout cenu")
+    ok(not BEZ_CASTKY.search(generate_followup_fi("X", DEMO)[1]), "1. připomínka nemá uvádět cenu")
     # francouzský a český mail beze změny trhu
     fr = generate_email(dict(FIRMA, industry="elektrikar_fr"), demo_url=DEMO, city="Angers")
-    ok(fr["framing"] == "fr" and "349 €" in fr["body"] and "vuodessa" not in fr["body"], "francouzský mail se změnil")
+    ok(fr["framing"] == "fr" and fr["body"].startswith("Bonjour,") and "kotisivu" not in fr["body"], "francouzský mail se změnil")
     sv = generate_email(dict(FIRMA, industry="elektrikar_se"), demo_url=DEMO, city="Västerås")
-    ok(sv["framing"] == "se" and "3 990 kr per år" in sv["body"] and "vuodessa" not in sv["body"], "švédský mail se změnil")
+    ok(sv["framing"] == "se" and sv["body"].startswith("Hej,") and "kotisivu" not in sv["body"], "švédský mail se změnil")
     ok(len({et.fi_subject("X", "bez_webu"), et.se_subject("X", "bez_webu"), et.fr_subject("X", "bez_webu")}) == 3,
        "předměty trhů se musí lišit")
 
@@ -282,7 +300,7 @@ def t_ai_a_draft():
         m = ai_email.generate_ai_email(dict(FIRMA), demo_url=DEMO, city="Tampere")
     finally:
         ai_email.ANTHROPIC_API_KEY = stary
-    ok(m["framing"] == "fi" and "349 € vuodessa" in m["body"], "AI personalizace má být pro Finsko vypnutá")
+    ok(m["framing"] == "fi" and "Näin ratkaisemme sen" in m["body"], "AI personalizace má být pro Finsko vypnutá")
     msg = build_draft_message(FIRMA["email"], m["subject"], m["body"], m["html_body"], market="fi")
     ok(msg["X-SPV-Market"] == "fi", "draft má nést hlavičku trhu fi")
     ok(msg["Reply-To"] is None, "finský draft nemá mít české Reply-To")
