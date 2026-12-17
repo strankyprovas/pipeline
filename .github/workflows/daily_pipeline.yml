@@ -200,9 +200,13 @@ jobs:
             # 03:00 UTC) častěji nevejde.
             if [ "${SE_ENABLED:-}" = "true" ]; then
               case "$(date -u +%u)" in
-                1|4) SE_OBORY='"kvetinarstvi_se","masaze_se"' ;;
-                2|5|7) SE_OBORY='"elektrikar_se","kvetinarstvi_se"' ;;
-                *) SE_OBORY='"masaze_se","elektrikar_se"' ;;
+                # 17. 12. 2026: jen JEDEN švédský obor za noc (dřív dva). Čtyři
+                # zahraniční trhy po dvou oborech braly prvních ~3,5 h noci a české
+                # obory na konci (kavárny, zubaři) se už do okna nevešly; Švédsko
+                # přitom za dva sloty udělalo jen 4 dema.
+                1|4) SE_OBORY='"masaze_se"' ;;
+                2|5|7) SE_OBORY='"elektrikar_se"' ;;
+                *) SE_OBORY='"kvetinarstvi_se"' ;;
               esac
               # Vložit za slovenské a francouzské obory (jsou-li), jinak na začátek.
               MATRIX=$(python3 -c "import json,sys; m=json.loads(sys.argv[1]); f=json.loads('['+sys.argv[2]+']'); i=sum(1 for x in m if x.endswith(('_sk','_fr'))); print(json.dumps(m[:i]+f+m[i:], separators=(',',':')))" "$MATRIX" "$SE_OBORY")
@@ -224,9 +228,11 @@ jobs:
             # do 03:00 UTC) častěji nevejdou.
             if [ "${FI_ENABLED:-}" = "true" ]; then
               case "$(date -u +%u)" in
-                1|4) FI_OBORY='"masaze_fi","elektrikar_fi"' ;;
-                2|5|7) FI_OBORY='"kvetinarstvi_fi","masaze_fi"' ;;
-                *) FI_OBORY='"elektrikar_fi","kvetinarstvi_fi"' ;;
+                # 17. 12. 2026: jen JEDEN finský obor za noc (dřív dva), stejný
+                # důvod jako u Švédska; obory jsou proti Švédsku posunuté.
+                1|4) FI_OBORY='"elektrikar_fi"' ;;
+                2|5|7) FI_OBORY='"kvetinarstvi_fi"' ;;
+                *) FI_OBORY='"masaze_fi"' ;;
               esac
               # Vložit za slovenské, francouzské a švédské obory (jsou-li), jinak na začátek.
               MATRIX=$(python3 -c "import json,sys; m=json.loads(sys.argv[1]); f=json.loads('['+sys.argv[2]+']'); i=sum(1 for x in m if x.endswith(('_sk','_fr','_se'))); print(json.dumps(m[:i]+f+m[i:], separators=(',',':')))" "$MATRIX" "$FI_OBORY")
