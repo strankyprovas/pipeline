@@ -82,9 +82,14 @@ def mesto_info(city: str) -> Optional[dict]:
     return _mesta().get((city or "").strip())
 
 
-def bbox_mesta(city: str, km: float = 7.0):
+def bbox_mesta(city: str, km: Optional[float] = None):
     """Výřez (south, west, north, east) kolem středu města pro OSM dotaz.
     None, když město v seznamu není nebo nemá souřadnice."""
+    if km is None:
+        try:
+            km = float(os.environ.get("OSM_BBOX_KM", "7"))
+        except ValueError:
+            km = 7.0
     info = mesto_info(city)
     if not info or info["lat"] is None or info["lon"] is None:
         return None
