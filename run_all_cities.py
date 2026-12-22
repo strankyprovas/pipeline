@@ -47,6 +47,36 @@ def _save_offset(industry: str, offset: int, total: int) -> None:
         print(f"  ⚠️  Nepodařilo se uložit pozici v seznamu měst: {e}")
 
 
+def _kolo_path(industry: str) -> str:
+    return os.path.join(STATE_DIR, f"{industry}_kolo.txt")
+
+
+def _load_kolo(industry: str) -> int:
+    """Kolikáté kolo seznamu měst obor jede (0 = první průchod)."""
+    try:
+        with open(_kolo_path(industry), encoding="utf-8") as f:
+            return max(0, int(f.read().strip()))
+    except (OSError, ValueError):
+        return 0
+
+
+def _save_kolo(industry: str, kolo: int) -> None:
+    try:
+        os.makedirs(STATE_DIR, exist_ok=True)
+        with open(_kolo_path(industry), "w", encoding="utf-8") as f:
+            f.write(f"{kolo}\n")
+    except OSError as e:
+        print(f"  ⚠️  Nepodařilo se uložit kolo seznamu měst: {e}")
+
+
+def okruh_km(kolo: int) -> float:
+    """Švédsko a Finsko berou podniky jen z OSM kolem středu města. Po dojetí
+    seznamu by druhé kolo v témže okruhu našlo jen už oslovené podniky
+    (22. 12. 2026: elektrikar_fi došel na konec seznamu, 0 dem), proto každé
+    další kolo hledá ve větším okruhu: 7, 15, 23, max. 31 km."""
+    return float(min(7 + 8 * kolo, 31))
+
+
 # Slovensko: pevný seznam měst (největší první), jedno na řádek. Pozice se
 # ukládá do state/<obor>.txt jako u českých oborů — klíč oboru končí na _sk,
 # takže české pozice zůstávají nedotčené.
@@ -331,6 +361,10 @@ if __name__ == "__main__":
     # (3. 8. 2026 takhle pekárny vyrobily 0 dem při 44 hláškách "Již v databázi").
     total_cities = len(cities)
     start = args.skip if args.skip else _load_offset(args.industry, total_cities)
+    kolo = _load_kolo(args.industry)
+    if args.industry.endswith(("_se", "_fi")):
+        os.environ["OSM_BBOX_KM"] = str(okruh_km(kolo))
+        print(f"📏 Kolo seznamu měst {kolo + 1}, okruh kolem středu města {okruh_km(kolo):.0f} km")
     cities = cities[start:]
 
     # Náhodné zpoždění startu (0–90s) aby paralelní GitHub Actions joby nestrefily Sheets API najednou
@@ -363,6 +397,12 @@ if __name__ == "__main__":
         # Zapisuj po každém městě – job je vždy ukončen timeoutem, takže
         # na konec smyčky se nikdy nedostaneme.
         _save_offset(args.industry, start + i + 1, total_cities)
+        if total_cities and start + i + 1 >= total_cities:
+            # Seznam dojel do konce: příští běh začne od prvního města
+            # v dalším kole (u SE/FI ve větším okruhu, viz okruh_km).
+            _save_kolo(args.industry, kolo + 1)
+            print(f"↩️  Konec seznamu měst, příště kolo {kolo + 2}.")
+            break
         # E-shopy (jen asistent, jediný zdroj Firmy.cz): 4. 12. 2026 přestal
         # katalog po čtyřech městech vracet výsledky (z runneru GitHubu, lokálně
         # stejný dotaz fungoval) a běh pak 20 minut „projížděl“ města naprázdno
