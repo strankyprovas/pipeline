@@ -1,0 +1,58 @@
+name: Kampaň 3D
+
+# Rozesílá hotové maily 3D kampaně, max 20 denně, jen ze schránek
+# @stranky-pro-vas.cz. Data jsou v secretu KAMPAN_3D_DATA (repo je veřejné).
+# ⚠️ Sdílí zámek google-oauth-token s ostatními workflow (týž Google token).
+
+on:
+  schedule:
+    # Víc slotů kvůli nespolehlivému cronu; objem hlídá denní strop.
+    - cron: '10 7 * * 1-5'
+    - cron: '10 9 * * 1-5'
+    - cron: '10 11 * * 1-5'
+  workflow_dispatch:
+    inputs:
+      strop:
+        description: 'Denní strop (počítá i dnešní dřívější běhy)'
+        default: '20'
+      nanecisto:
+        description: 'Jen vypsat, nic neposílat (true/false)'
+        default: 'true'
+
+permissions:
+  contents: read
+
+jobs:
+  odeslat:
+    runs-on: ubuntu-latest
+    concurrency:
+      group: google-oauth-token
+      cancel-in-progress: false
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Závislosti
+        run: |
+          pip install -q requests gspread google-auth google-auth-oauthlib \
+            google-auth-httplib2 google-api-python-client dnspython
+
+      - name: Obnov Google credentials
+        run: |
+          echo '${{ secrets.GOOGLE_CREDENTIALS_JSON }}' > credentials.json
+          echo '${{ secrets.GOOGLE_TOKEN_PICKLE_B64 }}' | base64 -d > token.pickle
+
+      - name: Odešli
+        env:
+          KAMPAN_3D_DATA: ${{ secrets.KAMPAN_3D_DATA }}
+          M365_ACCOUNTS: ${{ secrets.M365_ACCOUNTS }}
+          M365_REPLY_TO: matyas@strankyprovas.cz
+          STROP: ${{ github.event.inputs.strop || '20' }}
+          NANECISTO: ${{ github.event.inputs.nanecisto || 'false' }}
+          UDALOST: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          VOLBY=(--strop "$STROP")
+          if [ "$NANECISTO" = "true" ]; then VOLBY+=(--nanecisto); fi
+          if [ "$UDALOST" = "schedule" ]; then VOLBY+=(--planovane); fi
+          python3 kampan_3d.py "${VOLBY[@]}"
