@@ -140,6 +140,9 @@ NEVER_CONTACT_EMAILS = [
     "venuse.n@seznam.cz",             # Kratochvílová — v důchodu, fyzio neprovozuje (21. 12.)
     "sisakova.n@gmail.com",           # SK: MUDr. Šišáková — v důchodu (17. 12.)
     "kvetyrado@stonline.sk",          # SK: nedoručitelná adresa (22. 12.)
+    "pe.fiala@centrum.cz",            # odhlášení, zmínka o GDPR (22. 12.)
+    "info@kvetinkaiveta.cz",          # Květinka Iveta (Hadravová) – nemá zájem (22. 12.)
+    "hadravova.iveta@seznam.cz",      # tatáž – odpověď z osobní adresy (22. 12.)
     # E-shopy oslovené ručně v září 2026 (dávky 1 a 2, ~/Prace/eshopy-leads) —
     # kampaň eshop-web jim nemá psát podruhé.
     "ahoj@padlujte.cz",
