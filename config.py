@@ -183,6 +183,10 @@ NEVER_CONTACT_EMAILS = [
     "shop@elkoplast.cz",
     "v.vlach@kaveplast.cz",
     "zakaznik@vmfashion.cz",
+    "lukasovaeliska@seznam.cz",  # Fyzioelbaby — „již nekontaktujte“ (23. 12.)
+    "logopedie.petrova@gmail.com",  # logopedie Petrová — stránky neřeší (23. 12.)
+    "mico.kamen@stonline.sk",  # nedoručitelná adresa (23. 12.)
+    "ekonomiservis@stonline.sk",  # nedoručitelná adresa (23. 12.)
 ]
 
 # Slova v názvu podniku, která se NESHODUJÍ s cíleným oborem → scraper vrátil
