@@ -133,6 +133,16 @@ NEVER_CONTACT_EMAILS = [
     "r.liptak@gmail.com",             # Lipták — jsme „asi osmí“, nechce (7. 12.)
     "info@rawgym.cz",                 # Raw Gym J. Hradec — posilovna, nabídka mimo (6. 12.)
     "jana.sevcikovanp@seznam.cz",     # Masáže Nová Paka — zdvořile odmítla, začíná, má Webnode (5. 12.)
+    "info@nicollefyzio.cz",           # Nicolle Fyzio — „už nás prosím vícekrát nekontaktujte“ (20. 12.)
+    "contact@couleursdefleurs.fr",    # FR: Couleurs de Fleurs — odpověď „Stop“ (17. 12.)
+    "p.sauvage.contact@gmail.com",    # FR: Printemps Sauvage — stará adresa, poslali novou (20. 12.)
+    "web@vyvojarium.cz",              # Vývojárium — asistent nechce, ostrá odpověď (21. 12.)
+    "venuse.n@seznam.cz",             # Kratochvílová — v důchodu, fyzio neprovozuje (21. 12.)
+    "sisakova.n@gmail.com",           # SK: MUDr. Šišáková — v důchodu (17. 12.)
+    "kvetyrado@stonline.sk",          # SK: nedoručitelná adresa (22. 12.)
+    "pe.fiala@centrum.cz",            # odhlášení, zmínka o GDPR (22. 12.)
+    "info@kvetinkaiveta.cz",          # Květinka Iveta (Hadravová) – nemá zájem (22. 12.)
+    "hadravova.iveta@seznam.cz",      # tatáž – odpověď z osobní adresy (22. 12.)
     # E-shopy oslovené ručně v září 2026 (dávky 1 a 2, ~/Prace/eshopy-leads) —
     # kampaň eshop-web jim nemá psát podruhé.
     "ahoj@padlujte.cz",
@@ -173,6 +183,10 @@ NEVER_CONTACT_EMAILS = [
     "shop@elkoplast.cz",
     "v.vlach@kaveplast.cz",
     "zakaznik@vmfashion.cz",
+    "lukasovaeliska@seznam.cz",  # Fyzioelbaby — „již nekontaktujte“ (23. 12.)
+    "logopedie.petrova@gmail.com",  # logopedie Petrová — stránky neřeší (23. 12.)
+    "mico.kamen@stonline.sk",  # nedoručitelná adresa (23. 12.)
+    "ekonomiservis@stonline.sk",  # nedoručitelná adresa (23. 12.)
 ]
 
 # Slova v názvu podniku, která se NESHODUJÍ s cíleným oborem → scraper vrátil
