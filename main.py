@@ -28,7 +28,7 @@ import hashlib
 from ai_email import generate_ai_email, generate_assistant_email, generate_eshop_web_email
 from instituce import je_instituce, je_zahranicni, je_cizi_stranka
 from obor import nesedi_obor
-from kampan import vyber_kampan, jen_asistent, velky_hrac, varianta_asistenta, kampan_eshopu, ESHOP_WEB_VARIANTA
+from kampan import asistent_zapnut, vyber_kampan, jen_asistent, velky_hrac, varianta_asistenta, kampan_eshopu, ESHOP_WEB_VARIANTA
 from eshop_stav import ohodnot_eshop
 from gmail_draft import create_draft
 
@@ -652,6 +652,9 @@ def process_restaurants(city="Praha", target=5, used_domains: set | None = None,
             row["draft_done"] = True
             results.append(row)
             print(f"  🎯 Hotovo: {demos_done}/{target}\n")
+            continue
+        if _campaign == "asistent" and not asistent_zapnut():
+            print("  ⏭️  Kampaň asistent je vypnutá — přeskakuji")
             continue
         if _campaign == "asistent":
             print(f"  🤖 Kampaň: asistent (e-mailový asistent, bez dema)")

@@ -11,8 +11,14 @@ Stav od 4. 12. 2026 (dřív se všechny české obory dělily 50/50 podle e-mail
   * všechny ostatní české obory mají zase 100 % kampaň „web“;
   * slovenské obory (`*_sk`) mají vždy jen „web“, asistent slovensky neexistuje.
 
+25. 12. 2026: kampaň „asistent“ VYPNUTA (991 mailů, 2 odpovědi = 0,2 %, weby
+mají 2 %). Zapnout zpět jde proměnnou ASISTENT_ENABLED=true. Bez ní nevzniká
+ani neodchází žádný nový mail ani připomínka asistenta. E-shopy (obor `eshop`)
+navíc vypíná repo proměnná ESHOP_ENABLED.
+
 Modul je záměrně bez závislostí (žádná síť, Gmail ani Sheet), aby šel testovat.
 """
+import os
 import re
 import unicodedata
 
@@ -44,6 +50,10 @@ def kampan_eshopu(duvody: dict, moderni: str = "", povoleno: bool = False) -> st
 SPATNE_WEBY = ("bez_webu", "spatny_web")
 
 
+def asistent_zapnut() -> bool:
+    return os.environ.get("ASISTENT_ENABLED", "").strip().lower() == "true"
+
+
 def varianta_asistenta(industry: str) -> str:
     """'asistent-ubyt' / 'asistent-eshop', nebo "" když obor asistenta nemá."""
     if market_of(industry) != "cz":   # Slovensko, Francie, Švédsko i Finsko: asistent neexistuje
@@ -71,7 +81,7 @@ def vyber_kampan(industry: str, category: str, email: str = "") -> str:
     if category in SPATNE_WEBY:
         return "web"
     # Web je v pořádku: jen ubytování dostane asistenta, ostatní se přeskakují.
-    if varianta_asistenta(industry) and not jen_asistent(industry):
+    if asistent_zapnut() and varianta_asistenta(industry) and not jen_asistent(industry):
         return "asistent"
     return ""
 
