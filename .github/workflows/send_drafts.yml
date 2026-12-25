@@ -218,7 +218,9 @@ jobs:
           # hlavní schránka ~55/den (dřív ~60), každá nová ~18/den (dřív ~10,
           # zahřívají se od 26. 11.). Další krok nejdřív 15. 12.: strop 130,
           # váha 2 (hlavní ~52, nové ~26) — jen když nepřibudou nedoručenky.
-          M365_MAIN_WEIGHT: '3'
+          # 25. 12. 2026: 3 → 2. Nové schránky jsou měsíc v provozu; hlavní teď navíc
+          # posílá české připomínky (až 40 za běh), takže objem se vyrovná.
+          M365_MAIN_WEIGHT: '2'
           # Odpovědi sbíráme na hlavní adrese (forward do Gmailu → detekce odpovědí).
           M365_REPLY_TO: matyas@strankyprovas.cz
           # 4. 12. 2026: SLOVENSKO. Drafty s hlavičkou X-SPV-Market: sk jdou
@@ -271,7 +273,7 @@ jobs:
           # --fr-daily-cap: totéž pro francouzské maily (platí jen při FR_ENABLED=true).
           # --se-daily-cap: totéž pro švédské maily (platí jen při SE_ENABLED=true).
           # --fi-daily-cap: totéž pro finské maily (platí jen při FI_ENABLED=true).
-          FLAGS="--delay 60 --jitter 0.25 --skip-no-mx --limit $LIMIT --daily-cap 110 --sk-daily-cap 10 --fr-daily-cap 10 --se-daily-cap 10 --fi-daily-cap 10"
+          FLAGS="--delay 60 --jitter 0.25 --skip-no-mx --limit $LIMIT --daily-cap 110 --sk-daily-cap 20 --fr-daily-cap 15 --se-daily-cap 10 --fi-daily-cap 10"
           if [ "$DRY" = "true" ]; then
             FLAGS="$FLAGS --dry-run"
           fi

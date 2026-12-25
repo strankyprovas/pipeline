@@ -345,13 +345,13 @@ def t_mesta():
         m = None
         for vzor, obory in _re.findall(r"^\s*([0-9|*]+)\) SK_OBORY='([^']+)' ;;", blok, _re.M):
             if vzor == "*" or str(den) in vzor.split("|"):
-                m = _json.loads(f"[{obory}]"); break
+                m = _json.loads(f"[{obory}]")[0].split("+"); break
         ok(m and len(m) == 2 and len(set(m)) == 2 and all(o in main.INDUSTRY_DEMOS_DIR and o.endswith("_sk") for o in m),
            f"SK obory pro den {den}: {m}")
     ok("('psycholog-sk', 'demos-psycholog-sk')" in wf, "workflow: repo psycholog-sk")
     sd = open(os.path.join(ROOT, ".github", "workflows", "send_drafts.yml"), encoding="utf-8").read()
     ok("M365_SK_PASSWORD: ${{ secrets.M365_SK_PASSWORD }}" in sd and "M365_SK_USER: info@strankyprevas.sk" in sd
-       and "--sk-daily-cap 10" in sd, "send_drafts.yml: chybí slovenské proměnné / strop")
+       and "--sk-daily-cap 20" in sd, "send_drafts.yml: chybí slovenské proměnné / strop")
     for soubor in ("daily_pipeline.yml", "send_drafts.yml", "follow_ups.yml"):
         t = open(os.path.join(ROOT, ".github", "workflows", soubor), encoding="utf-8").read()
         ok("group: google-oauth-token" in t and "cancel-in-progress: false" in t, f"{soubor}: zámek tokenu")

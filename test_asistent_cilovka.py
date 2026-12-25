@@ -276,13 +276,14 @@ def t_zapojeni():
     ok('if [ "${ESHOP_ENABLED:-}" = "true" ]; then' in wf, "workflow: slot jen při ESHOP_ENABLED=true")
     ok(wf.index('ESHOP_ENABLED:-}" = "true"') < wf.index('SK_ENABLED:-}" = "true"'),
        "workflow: eshop se přidává před SK, takže výsledné pořadí je SK, eshop, české obory")
-    ok("--industry eshop --target 5 --max-total 25" in wf, "workflow: --target 5 --max-total 25")
+    ok("eshop) strop=25; limit=40m" in wf, "workflow: eshop strop 25, 40 minut")
     ok("(matrix.industry == 'eshop' || matrix.industry == 'psycholog') && 45 || 90" in wf, "workflow: timeout 45 minut (eshop, psycholog)")
     ok(wf.count("'eshop': None") + wf.count("'eshop':        None") == 3, "workflow: tři tabulky dem znají eshop bez repa")
-    # Rozpis platný od 11. 12. 2026 (kavárny každou noc, sedmý slot se střídá).
-    for den in ('1) MATRIX=\'["psycholog","masaze","kvetinarstvi","pekarna","fyzioterapie","kavarna","penzion"]\'',
-                '7) MATRIX=\'["psycholog","masaze","kvetinarstvi","pekarna","fyzioterapie","kavarna","penzion"]\''):
-        ok(den in wf, "workflow: česká rotace beze změny")
+    # Rozpis platný od 25. 12. 2026 (dva obory naráz).
+    for den in ('1|3|5|7) MATRIX=\'["kavarna+fyzioterapie","masaze+psycholog","penzion+pekarna","zubni+kvetinarstvi"]\'',
+                '*) MATRIX=\'["kavarna+fyzioterapie","masaze+psycholog","zubni+kvetinarstvi","penzion+pekarna"]\''):
+        ok(den in wf, "workflow: české dvojice oborů (25. 12. 2026)")
+    ok("max-parallel: 1" in wf, "workflow: joby pořád jeden po druhém (společný Google token)")
 
     # skládání matice jako v shellu
     def matice(ceske, sk, eshop):
@@ -500,7 +501,7 @@ def t_slovensko():
     except ValueError:
         ok(True, "")
     wf = _zdroj(".github/workflows/daily_pipeline.yml")
-    ok("--industry ${{ matrix.industry }} --target 5 --max-total 7" in wf, "SK: slot po 7 demech (dva obory za noc)")
+    ok("*_sk) strop=10; limit=25m" in wf, "SK: slot po 10 demech na obor (dva obory naráz)")
     ok("endsWith(matrix.industry, '_sk') && 30" in wf or "(endsWith(matrix.industry, '_sk') || endsWith(matrix.industry, '_fr')) && 30" in wf or "(endsWith(matrix.industry, '_sk') || endsWith(matrix.industry, '_fr') || endsWith(matrix.industry, '_se')) && 30" in wf or "(endsWith(matrix.industry, '_sk') || endsWith(matrix.industry, '_fr') || endsWith(matrix.industry, '_fi') || endsWith(matrix.industry, '_se')) && 30" in wf, "SK: timeout 30 minut beze změny")
     ok('MATRIX="[${SK_OBORY},${MATRIX#\\[}"' in wf, "SK: slovenské obory jdou na začátek matice")
     src = _zdroj("main.py")

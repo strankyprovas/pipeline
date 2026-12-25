@@ -710,7 +710,7 @@ def t_workflow():
     for o, repo in REPA.items():
         ok(f"'{o}':" in wf and f"('{repo}'," in wf and f"'demos-{repo}')" in wf, f"daily_pipeline: klon repa pro {o}")
         ok(wf.count(f"'{o}':'demos-{repo}'") == 2, f"daily_pipeline: push a ověření dem pro {o}")
-        ok(len(re.findall(rf'FI_OBORY=\'[^\']*"{o}"', wf)) >= 1, f"daily_pipeline: {o} má jet aspoň v jeden den v týdnu")
+        ok(len(re.findall(rf'FI_OBORY=\'[^\']*\b{o}\b', wf)) >= 1, f"daily_pipeline: {o} má jet aspoň v jeden den v týdnu")
     ok(re.search(r"'elektrikar_fi':\s+\('elektrikar-fi',\s+'demos-elektrikar-fi'\)", wf), "klon elektrikar-fi")
     ok("url = f'https://github.com/strankyprovas/{repo}.git'" in wf, "adresa klonu")
     # rotace: každý den právě dva různé finské obory
@@ -719,16 +719,16 @@ def t_workflow():
     if m:
         dny = {}
         for vzor, obory in re.findall(r"^\s*([0-9|*]+)\) FI_OBORY='([^']*)' ;;", m.group(1), re.M):
-            dvojice = re.findall(r'"([a-z_]+)"', obory)
+            dvojice = re.findall(r'[a-z]+_[a-z]+', obory)
             for d in (range(1, 8) if vzor == "*" else [int(x) for x in vzor.split("|")]):
                 dny.setdefault(d, dvojice)
         ok(sorted(dny) == list(range(1, 8)), f"rotace nepokrývá celý týden: {sorted(dny)}")
-        ok(all(len(v) == 1 and set(v) <= set(OBORY) for v in dny.values()), f"každý den právě jeden obor: {dny}")
+        ok(all(len(set(v)) == 2 and set(v) <= set(OBORY) for v in dny.values()), f"každý den dva různé obory naráz: {dny}")
         pocty = {o: sum(o in v for v in dny.values()) for o in OBORY}
-        ok(all(2 <= p <= 3 for p in pocty.values()), f"každý obor 2–3× týdně: {pocty}")
+        ok(all(4 <= p <= 5 for p in pocty.values()), f"každý obor 4–5× týdně: {pocty}")
     ok("endsWith(matrix.industry, '_fi') || endsWith(matrix.industry, '_se')) && 30" in wf, "finské obory mají mít nejvýš 30 minut")
     ok("!endsWith(matrix.industry, '_fi')" in wf and "!endsWith(matrix.industry, '_se')" in wf, "finské obory nepotřebují Chromium")
-    ok('== *_fi ]]; then' in wf and '== *_se ]]; then' in wf and wf.count("--target 5 --max-total 7") == 4, "finský slot po 7 demech")
+    ok('*_se|*_fi) strop=7; limit=25m' in wf, "finský slot po 7 demech")
     ok("x.endswith(('_sk','_fr','_se'))" in wf and "x.endswith(('_sk','_fr'))" in wf,
        "finské obory se řadí za slovenské, francouzské a švédské")
     # vložení do matice (stejný výraz jako ve workflow)
@@ -742,7 +742,7 @@ def t_workflow():
     sd = _zdroj(".github/workflows/send_drafts.yml")
     ok("FI_ENABLED: ${{ vars.FI_ENABLED }}" in sd and f"M365_FI_USER: {SCHRANKA}" in sd
        and "M365_FI_PASSWORD: ${{ secrets.M365_FI_PASSWORD }}" in sd, "send_drafts.yml: finská schránka")
-    ok("--fr-daily-cap 10 --se-daily-cap 10 --fi-daily-cap 10" in sd, "send_drafts.yml: finský strop stejný jako francouzský a švédský")
+    ok("--fr-daily-cap 15 --se-daily-cap 10 --fi-daily-cap 10" in sd, "send_drafts.yml: finský strop stejný jako švédský")
     fu = _zdroj(".github/workflows/follow_ups.yml")
     ok("FI_FOLLOWUPS_ENABLED: ${{ vars.FI_FOLLOWUPS_ENABLED }}" in fu and "FI_ENABLED: ${{ vars.FI_ENABLED }}" in fu
        and "M365_FI_PASSWORD: ${{ secrets.M365_FI_PASSWORD }}" in fu, "follow_ups.yml: finské přepínače")
