@@ -1318,11 +1318,12 @@ def generate_email(restaurant, demo_url="", city="Praha"):
     ind_name_gen = ind.get("name_genitive_pl", "podniky")  # "restaurací", "kaváren"...
     domain = website.replace("https://", "").replace("http://", "").rstrip("/") if website else ""
 
-    # ── A/B FRAMING (50/50, stabilní podle příjemce) ──
+    # ── FRAMING ──
     # osobní = "Matyáš + Kryštof" (ich-forma) · agentura = "StránkyProVás,
     # česká agentura" (my-forma, bez jmen). Fallback kopíruje ai_email.
-    _seed = (restaurant.get("email") or domain or name or "").lower()
-    osobni = int(hashlib.md5(_seed.encode("utf-8")).hexdigest(), 16) % 2 == 0
+    # 25. 12. 2026: test ukončen, píše se JEN osobně (osobní 1,6 % z 858,
+    # agentura 0,6 % z 521). Starým „agentura“ kontaktům se připomíná dál stejně.
+    osobni = True
     framing = "osobní" if osobni else "agentura"
     signer = SENDER_NAME if osobni else "tým StránkyProVás"
     demo_verb = "jsem rovnou připravil" if osobni else "jsme rovnou připravili"

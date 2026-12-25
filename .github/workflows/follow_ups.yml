@@ -29,7 +29,7 @@ on:
       limit:
         description: 'Max. počet follow-upů za běh'
         required: false
-        default: '10'
+        default: '25'
       dry_run:
         description: 'Jen vypsat kandidáty, nic neodesílat (true/false)'
         required: false
@@ -51,7 +51,7 @@ jobs:
   followup:
     name: Odeslat follow-upy
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
 
     steps:
       - name: Checkout
@@ -70,7 +70,10 @@ jobs:
 
       - name: Odešli follow-upy
         env:
-          LIMIT: ${{ github.event.inputs.limit || '10' }}
+          LIMIT: ${{ github.event.inputs.limit || '25' }}
+          # 25. 12. 2026: české připomínky jdou přes M365 (dřív přes Gmail → spam).
+          M365_SMTP_USER: ${{ secrets.M365_SMTP_USER }}
+          M365_SMTP_PASS: ${{ secrets.M365_SMTP_PASS }}
           DRY: ${{ github.event.inputs.dry_run || 'false' }}
           SYNC_ONLY: ${{ github.event.inputs.sync_only || 'false' }}
           WINDOW: ${{ github.event.inputs.reply_window_days || '60' }}
@@ -108,7 +111,7 @@ jobs:
           M365_FI_REPLY_TO: ''
         run: |
           set -euo pipefail
-          FLAGS="--days 5 --max-days 30 --limit $LIMIT --delay 45 --reply-window-days $WINDOW"
+          FLAGS="--days 5 --max-days 30 --limit $LIMIT --limit2 15 --delay 45 --reply-window-days $WINDOW"
           if [ "$SYNC_ONLY" = "true" ]; then
             # Dopočet historie odpovědí: žádné odesílání, jen doplnit Sheet.
             FLAGS="$FLAGS --sync-only"

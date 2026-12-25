@@ -29,6 +29,7 @@ from email.utils import formataddr
 from config import REPLY_TO, SENDER_EMAIL
 from email_template import industry_subpage
 from industries import market_of
+from kampan import asistent_zapnut
 from gmail_draft import create_draft, get_gmail_service
 from nedorucenky import je_nedorucenka, rozbor_nedorucenky, je_automaticka_odpoved
 from email_template import SENDER_NAME, SENDER_COMPANY, SENDER_WEBSITE
@@ -294,6 +295,12 @@ def _bez_slovenskych(records: list, co: str = "připomínky") -> list:
     return bez_fi
 
 
+def _jen_asistent_kontakt(r: dict) -> bool:
+    """Kontakt vypnuté kampaně asistent (kampan.py): připomínku nedostane."""
+    return (not asistent_zapnut()
+            and str(r.get("AB Varianta") or "").strip().lower().startswith("asistent"))
+
+
 def get_followup_candidates(sheet, days: int = 5, max_days: int = 30) -> list[dict]:
     """
     Vrátí seznam kontaktů kde:
@@ -338,6 +345,8 @@ def get_followup_candidates(sheet, days: int = 5, max_days: int = 30) -> list[di
 
         if datum < cutoff and datum >= oldest:
             days_ago = (datetime.now() - datum).days
+            if _jen_asistent_kontakt(r):
+                continue
             candidates.append({
                 "name":     r.get("Název", ""),
                 "email":    r.get("Email", ""),
@@ -654,6 +663,8 @@ def get_followup2_candidates(sheet, days: int = 9, max_days: int = 45) -> list[d
         except ValueError:
             continue
         if datum < cutoff and datum >= oldest:
+            if _jen_asistent_kontakt(r):
+                continue
             out.append({
                 "name":     r.get("Název", ""),
                 "email":    r.get("Email", ""),
@@ -669,22 +680,22 @@ def get_followup2_candidates(sheet, days: int = 9, max_days: int = 45) -> list[d
 
 
 def make_followup2_body(contact: dict) -> tuple[str, str, str]:
-    """Poslední zpráva: deadline — ukázku příští týden stáhneme. Bez AI,
-    deterministická šablona (deadline musí znít vždy stejně věcně)."""
+    """Poslední zpráva, pevná šablona bez AI. Do 25. 12. 2026 tvrdila, že ukázku
+    příští týden stáhneme; nestahovali jsme ji a lidé reagovali hlavně odmítnutím."""
     if str(contact.get("framing") or "").strip().lower() == "eshop-web":
         return make_eshop_web_followup(contact, final=True)
     if str(contact.get("framing") or "").startswith("asistent"):
         return make_asistent_followup(contact, final=True)
     name = contact["name"]
     demo_url = contact["demo_url"]
-    subject = f"Poslední zpráva – ukázku pro {name} příští týden stáhneme"
+    subject = f"Poslední zpráva – ukázku pro {name} vám nechávám online"
 
     agentura = contact.get("framing") == "agentura"
     signer = "tým StránkyProVás" if agentura else SENDER_NAME
     v_pripravil = "jsme vám připravili" if agentura else "jsem vám připravil"
     v_poslal = "poslali" if agentura else "poslal"
     v_neozyvate = "se nám zatím neozýváte, bereme to tak" if agentura else "se mi zatím neozýváte, beru to tak"
-    v_obnovim = "obnovíme" if agentura else "obnovím"
+    v_necham = "necháváme" if agentura else "nechávám"
     v_obtez = "nebudeme dál obtěžovat" if agentura else "nebudu dál obtěžovat"
 
     sub_url, sub_popis = industry_subpage(contact.get("industry", ""))
@@ -694,11 +705,10 @@ def make_followup2_body(contact: dict) -> tuple[str, str, str]:
         f"před časem {v_pripravil} ukázku webu pro {name} a {v_poslal} k ní "
         f"i připomenutí. Protože {v_neozyvate}, že teď "
         f"web nejspíš neřešíte — a to je úplně v pořádku.\n\n"
-        f"Jen férové upozornění: ukázku příští týden z kapacitních důvodů "
-        f"stáhneme, tak kdybyste si ji chtěli ještě prohlédnout nebo o ní "
-        f"popřemýšlet, tady je:\n→ {demo_url}\n\n"
-        f"Kdyby vás to zaujalo kdykoliv později, stačí napsat — ukázku vám "
-        f"{v_obnovim}. Jinak už vás {v_obtez}.\n\n"
+        f"Ukázku {v_necham} online, tak se na ni můžete podívat, "
+        f"až na to bude chvilka:\n→ {demo_url}\n\n"
+        f"Kdyby vás to zaujalo kdykoliv později, stačí na tenhle mail odepsat. "
+        f"Jinak už vás {v_obtez}.\n\n"
         f"P.S. Web umíme i jednorázově od 6 000 Kč — zaplatíte jednou "
         f"a web je váš.\n\n"
         f"Hezký den,\n{signer}\n{SENDER_COMPANY}"
@@ -709,10 +719,8 @@ def make_followup2_body(contact: dict) -> tuple[str, str, str]:
 <p>Dobrý den,</p>
 <p>před časem {v_pripravil} ukázku webu pro {name} a {v_poslal} k ní i připomenutí.
 Protože {v_neozyvate}, že teď web nejspíš neřešíte — a to je úplně v pořádku.</p>
-<p>Jen férové upozornění: ukázku <b>příští týden z kapacitních důvodů stáhneme</b>,
-tak kdybyste si ji chtěli ještě prohlédnout, tady je:<br>→ {demo_link}</p>
-<p>Kdyby vás to zaujalo kdykoliv později, stačí napsat — ukázku vám {v_obnovim}.
-Jinak už vás {v_obtez}.</p>
+<p>Ukázku {v_necham} online, tak se na ni můžete podívat, až na to bude chvilka:<br>→ {demo_link}</p>
+<p>Kdyby vás to zaujalo kdykoliv později, stačí na tenhle mail odepsat. Jinak už vás {v_obtez}.</p>
 <p style="color:#555">P.S. Web umíme i jednorázově od 6 000 Kč — zaplatíte jednou a web je váš.</p>
 <p style="color:#888; font-size:13px;">Co všechno děláme pro {sub_popis}: <a href="{sub_url}" style="color:#8f6230">{sub_url}</a></p>
 <p>Hezký den,<br>{signer}<br><small style="color:#888">{SENDER_COMPANY}</small></p>
@@ -734,6 +742,22 @@ def _send_email_now(service, to_email: str, subject: str, body_plain: str, body_
     msg.attach(MIMEText(body_plain, "plain", "utf-8"))
     msg.attach(MIMEText(body_html, "html", "utf-8"))
 
+    user = os.environ.get("M365_SMTP_USER", "").strip()
+    heslo = os.environ.get("M365_SMTP_PASS", "")
+    if user and heslo:
+        # 25. 12. 2026: přes M365 stejně jako první maily. Přes Gmail „odeslat
+        # jako“ neseděl podpis domény a DMARC (p=quarantine) posílal připomínky
+        # do spamu. From musí být přesně adresa přihlášené schránky.
+        import smtplib
+        del msg["From"]
+        msg["From"] = formataddr((SENDER_NAME, user), charset="utf-8")
+        with smtplib.SMTP("smtp.office365.com", 587, timeout=60) as smtp:
+            smtp.starttls()
+            smtp.login(user, heslo)
+            smtp.send_message(msg)
+        return
+
+    print("::warning::Připomínka jde přes Gmail (chybí M365_SMTP_USER/PASS), nejspíš skončí ve spamu.")
     raw = base64.urlsafe_b64encode(msg.as_bytes()).decode()
     service.users().messages().send(userId="me", body={"raw": raw}).execute()
 

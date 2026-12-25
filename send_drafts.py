@@ -20,6 +20,7 @@ from sheets import get_or_create_sheet, get_existing_emails, mark_email_sent
 from config import (FI_SENDER_EMAIL, FR_SENDER_EMAIL, MARKET_HEADER, NEVER_CONTACT_EMAILS,
                     SE_SENDER_EMAIL, SK_SENDER_EMAIL)
 from industries import market_of
+from kampan import asistent_zapnut
 
 DEMO_URL_RE = re.compile(r"https://strankyprovas\.github\.io/[A-Za-z0-9._~\-/]+")
 
@@ -460,6 +461,18 @@ def _je_outreach(predmet, market="cz"):
     if market == "fi":
         return any(k in p for k in _OUTREACH_PREDMETY_FI)
     return any(k in p for k in _OUTREACH_PREDMETY)
+
+
+_ASISTENT_PREDMETY = (
+    "odpovědi na e-maily připravené za vás",
+    "odpovědi na dotazy hostů připravené za vás",
+    "odpovědi zákazníkům e-shopu připravené za vás",
+)
+
+
+def _je_asistent(predmet):
+    """True jen pro strojový první mail kampaně asistent (celý předmět musí sedět)."""
+    return (predmet or "").strip().lower() in _ASISTENT_PREDMETY
 
 
 def _nazev_z_predmetu(predmet, market="cz"):
@@ -1068,6 +1081,16 @@ def main():
         # Instituce (školy, nemocnice, úřady) neoslovujeme. Platí JEN pro strojově
         # vyrobené oslovovací drafty — ruční poštu (odpovědi klientům) to nesmí
         # zastavit. Draft se rovnou maže, jinak by ucpával frontu.
+        if market == "cz" and _je_asistent(subject) and not asistent_zapnut():
+            print(f"[{ts}] [{i}/{len(drafts)}] 🗑️  Kampaň asistent je vypnutá — mažu draft → {to}")
+            if not args.dry_run:
+                try:
+                    service.users().drafts().delete(userId="me", id=draft_id).execute()
+                except Exception as e:
+                    print(f"           ⚠️  Smazání selhalo: {e}")
+            skipped_count += 1
+            continue
+
         if _je_outreach(subject, market):
             _duvod_inst = je_instituce(_nazev_z_predmetu(subject, market), to_email, market=market)
             if _duvod_inst:

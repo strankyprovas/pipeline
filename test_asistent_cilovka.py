@@ -11,6 +11,11 @@ Průchod process_restaurants se zkouší proti falešnému světu (vše podvrže
 Spuštění:  python3 test_asistent_cilovka.py     (kód 0 = vše v pořádku)
 """
 import os
+
+# Testy popisují ZAPNUTOU kampaň asistent; vypnutou hlídá test_vic_odpovedi.py.
+os.environ["ASISTENT_ENABLED"] = "true"
+
+import os
 import re
 import sys
 

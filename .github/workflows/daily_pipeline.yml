@@ -123,11 +123,13 @@ jobs:
               # 2 drafty → zůstává první, ale jen 45 minut a strop 10, ať nebere
               # okno ostatním. Sedmý slot (penzion/elektrikari/zubni) se pustí jen
               # tehdy, když předchozí obory skončí před 03:00 UTC (krok „Hlídej okno“).
+              # 25. 12. 2026: elektrikari VYŘAZENI (1,0 % na 1 046 odesl.), sedmý slot
+              # se střídá už jen mezi penzion a zubni (obojí 1,3 %).
               1) MATRIX='["psycholog","masaze","kvetinarstvi","pekarna","fyzioterapie","kavarna","penzion"]' ;;
-              2) MATRIX='["psycholog","masaze","kvetinarstvi","pekarna","fyzioterapie","kavarna","elektrikari"]' ;;
+              2) MATRIX='["psycholog","masaze","kvetinarstvi","pekarna","fyzioterapie","kavarna","penzion"]' ;;
               3) MATRIX='["psycholog","masaze","kvetinarstvi","pekarna","fyzioterapie","kavarna","zubni"]' ;;
               4) MATRIX='["psycholog","masaze","kvetinarstvi","pekarna","fyzioterapie","kavarna","penzion"]' ;;
-              5) MATRIX='["psycholog","masaze","kvetinarstvi","pekarna","fyzioterapie","kavarna","elektrikari"]' ;;
+              5) MATRIX='["psycholog","masaze","kvetinarstvi","pekarna","fyzioterapie","kavarna","zubni"]' ;;
               6) MATRIX='["psycholog","masaze","kvetinarstvi","pekarna","fyzioterapie","kavarna","zubni"]' ;;
               7) MATRIX='["psycholog","masaze","kvetinarstvi","pekarna","fyzioterapie","kavarna","penzion"]' ;;
             esac
