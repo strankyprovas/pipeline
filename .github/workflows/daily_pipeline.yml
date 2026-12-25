@@ -125,13 +125,14 @@ jobs:
               # tehdy, když předchozí obory skončí před 03:00 UTC (krok „Hlídej okno“).
               # 25. 12. 2026: elektrikari VYŘAZENI (1,0 % na 1 046 odesl.), sedmý slot
               # se střídá už jen mezi penzion a zubni (obojí 1,3 %).
-              1) MATRIX='["psycholog","masaze","kvetinarstvi","pekarna","fyzioterapie","kavarna","penzion"]' ;;
-              2) MATRIX='["psycholog","masaze","kvetinarstvi","pekarna","fyzioterapie","kavarna","penzion"]' ;;
-              3) MATRIX='["psycholog","masaze","kvetinarstvi","pekarna","fyzioterapie","kavarna","zubni"]' ;;
-              4) MATRIX='["psycholog","masaze","kvetinarstvi","pekarna","fyzioterapie","kavarna","penzion"]' ;;
-              5) MATRIX='["psycholog","masaze","kvetinarstvi","pekarna","fyzioterapie","kavarna","zubni"]' ;;
-              6) MATRIX='["psycholog","masaze","kvetinarstvi","pekarna","fyzioterapie","kavarna","zubni"]' ;;
-              7) MATRIX='["psycholog","masaze","kvetinarstvi","pekarna","fyzioterapie","kavarna","penzion"]' ;;
+              # 25. 12. 2026: DVA OBORY NARÁZ („a+b“ = dva procesy na JEDNOM
+              # stroji se společným token.pickle, obnova tokenu je pod zámkem;
+              # max-parallel zůstává 1). Důvod: za noc vznikalo jen ~30 českých
+              # draftů a kavarna, penzion a zubni se do okna nevešly (15 nocí:
+              # kavarna 4×, penzion a zubni 0×), i když kavarna dávala 10–15
+              # draftů za slot. První jdou obory s nejvíc drafty × odezvou.
+              1|3|5|7) MATRIX='["kavarna+fyzioterapie","masaze+psycholog","penzion+pekarna","zubni+kvetinarstvi"]' ;;
+              *) MATRIX='["kavarna+fyzioterapie","masaze+psycholog","zubni+kvetinarstvi","penzion+pekarna"]' ;;
             esac
             # 4. 12. 2026: E-SHOPY — krátký slot každou noc pro kampaň „asistent“
             # (obor eshop: jen draft, žádné demo ani demo repo; strop 25 draftů
@@ -161,10 +162,10 @@ jobs:
             # proto jdou jen 2× týdně; masáže a květinářství po 6×.
             if [ "${SK_ENABLED:-}" = "true" ]; then
               case "$(date -u +%u)" in
-                3) SK_OBORY='"masaze_sk","psycholog_sk"' ;;
-                6) SK_OBORY='"kvetinarstvi_sk","psycholog_sk"' ;;
-                1|5|7) SK_OBORY='"masaze_sk","kvetinarstvi_sk"' ;;
-                *) SK_OBORY='"kvetinarstvi_sk","masaze_sk"' ;;
+                3) SK_OBORY='"masaze_sk+psycholog_sk"' ;;
+                6) SK_OBORY='"kvetinarstvi_sk+psycholog_sk"' ;;
+                1|5|7) SK_OBORY='"masaze_sk+kvetinarstvi_sk"' ;;
+                *) SK_OBORY='"kvetinarstvi_sk+masaze_sk"' ;;
               esac
               MATRIX="[${SK_OBORY},${MATRIX#\[}"
             fi
@@ -179,9 +180,9 @@ jobs:
             # dvojicích, každý jede 4–5× týdně.
             if [ "${FR_ENABLED:-}" = "true" ]; then
               case "$(date -u +%u)" in
-                1|4) FR_OBORY='"elektrikar_fr","kvetinarstvi_fr"' ;;
-                2|5|7) FR_OBORY='"masaze_fr","elektrikar_fr"' ;;
-                *) FR_OBORY='"kvetinarstvi_fr","masaze_fr"' ;;
+                1|4) FR_OBORY='"elektrikar_fr+kvetinarstvi_fr"' ;;
+                2|5|7) FR_OBORY='"masaze_fr+elektrikar_fr"' ;;
+                *) FR_OBORY='"kvetinarstvi_fr+masaze_fr"' ;;
               esac
               # Vložit za slovenské obory (jsou-li), jinak na začátek.
               MATRIX=$(python3 -c "import json,sys; m=json.loads(sys.argv[1]); f=json.loads('['+sys.argv[2]+']'); i=sum(1 for x in m if x.endswith('_sk')); print(json.dumps(m[:i]+f+m[i:], separators=(',',':')))" "$MATRIX" "$FR_OBORY")
@@ -206,9 +207,10 @@ jobs:
                 # zahraniční trhy po dvou oborech braly prvních ~3,5 h noci a české
                 # obory na konci (kavárny, zubaři) se už do okna nevešly; Švédsko
                 # přitom za dva sloty udělalo jen 4 dema.
-                1|4) SE_OBORY='"masaze_se"' ;;
-                2|5|7) SE_OBORY='"elektrikar_se"' ;;
-                *) SE_OBORY='"kvetinarstvi_se"' ;;
+                # 25. 12. 2026: zase dva obory, ale NARÁZ, takže noc nezdržují víc než jeden.
+                1|4) SE_OBORY='"masaze_se+elektrikar_se"' ;;
+                2|5|7) SE_OBORY='"elektrikar_se+kvetinarstvi_se"' ;;
+                *) SE_OBORY='"kvetinarstvi_se+masaze_se"' ;;
               esac
               # Vložit za slovenské a francouzské obory (jsou-li), jinak na začátek.
               MATRIX=$(python3 -c "import json,sys; m=json.loads(sys.argv[1]); f=json.loads('['+sys.argv[2]+']'); i=sum(1 for x in m if x.endswith(('_sk','_fr'))); print(json.dumps(m[:i]+f+m[i:], separators=(',',':')))" "$MATRIX" "$SE_OBORY")
@@ -232,9 +234,10 @@ jobs:
               case "$(date -u +%u)" in
                 # 17. 12. 2026: jen JEDEN finský obor za noc (dřív dva), stejný
                 # důvod jako u Švédska; obory jsou proti Švédsku posunuté.
-                1|4) FI_OBORY='"elektrikar_fi"' ;;
-                2|5|7) FI_OBORY='"kvetinarstvi_fi"' ;;
-                *) FI_OBORY='"masaze_fi"' ;;
+                # 25. 12. 2026: zase dva obory, ale NARÁZ (viz Švédsko).
+                1|4) FI_OBORY='"elektrikar_fi+kvetinarstvi_fi"' ;;
+                2|5|7) FI_OBORY='"kvetinarstvi_fi+masaze_fi"' ;;
+                *) FI_OBORY='"masaze_fi+elektrikar_fi"' ;;
               esac
               # Vložit za slovenské, francouzské a švédské obory (jsou-li), jinak na začátek.
               MATRIX=$(python3 -c "import json,sys; m=json.loads(sys.argv[1]); f=json.loads('['+sys.argv[2]+']'); i=sum(1 for x in m if x.endswith(('_sk','_fr','_se'))); print(json.dumps(m[:i]+f+m[i:], separators=(',',':')))" "$MATRIX" "$FI_OBORY")
@@ -364,14 +367,14 @@ jobs:
             'masaze_fi':       ('masaze-fi',       'demos-masaze-fi'),
             'eshop':        None,
           }
-          industry = '${{ matrix.industry }}'
-          if DEMO_DIRS[industry] is None:
-              print(f'Obor {industry} nemá dema ani demo repo – neklonuji nic.')
-              sys.exit(0)
-          repo, demo_dir = DEMO_DIRS[industry]
-          url = f'https://github.com/strankyprovas/{repo}.git'
-          subprocess.run(['git', 'clone', '--depth=1', url, demo_dir], check=True)
-          print(f'Naklonováno: {demo_dir}')
+          for industry in '${{ matrix.industry }}'.split('+'):
+              if DEMO_DIRS[industry] is None:
+                  print(f'Obor {industry} nemá dema ani demo repo – neklonuji nic.')
+                  continue
+              repo, demo_dir = DEMO_DIRS[industry]
+              url = f'https://github.com/strankyprovas/{repo}.git'
+              subprocess.run(['git', 'clone', '--depth=1', url, demo_dir], check=True)
+              print(f'Naklonováno: {demo_dir}')
           "
 
       - name: Spusť pipeline
@@ -388,47 +391,42 @@ jobs:
           # Francie: otevřená data RGE (ADEME) pro elektrikáře. Výchozí stav
           # vypnuto — viz úvod katalog_fr.py (robots.txt na data.ademe.fr).
           FR_RGE_ENABLED: ${{ vars.FR_RGE_ENABLED }}
+          CZ_MAX_TOTAL: ${{ vars.CZ_MAX_TOTAL }}
         run: |
-          if [[ "${{ matrix.industry }}" == *_fi ]]; then
-            # Finsko: stejně malý objem jako Francie a Švédsko (nová schránka
-            # se zahřívá ~10 maily denně). Dva obory za noc po nejvýš 7 demech.
-            python3 run_all_cities.py --industry ${{ matrix.industry }} --target 5 --max-total 7
-          elif [[ "${{ matrix.industry }}" == *_se ]]; then
-            # Švédsko: stejně malý objem jako Francie (nová schránka se
-            # zahřívá ~10 maily denně). Dva obory za noc po nejvýš 7 demech.
-            python3 run_all_cities.py --industry ${{ matrix.industry }} --target 5 --max-total 7
-          elif [[ "${{ matrix.industry }}" == *_fr ]]; then
-            # Francie: stejně malý objem jako Slovensko (nová schránka se
-            # zahřívá ~10 maily denně). Dva obory za noc po nejvýš 7 demech.
-            python3 run_all_cities.py --industry ${{ matrix.industry }} --target 5 --max-total 7
-          elif [[ "${{ matrix.industry }}" == *_sk ]]; then
-            # Slovensko: malý objem (nová schránka se zahřívá ~10 maily denně).
-            # Dva obory za noc po nejvýš 7 demech (dohromady 14).
-            python3 run_all_cities.py --industry ${{ matrix.industry }} --target 5 --max-total 7
-          elif [[ "${{ matrix.industry }}" == "eshop" ]]; then
-            # E-shopy: krátký slot, jen drafty bez dem (asistent, zastaralým obchodům eshop-web).
-            python3 run_all_cities.py --industry eshop --target 5 --max-total 25
-          else
-            # 8. 12. 2026: STROP 10 draftů na český obor a noc. Vznikalo ~240
-            # konceptů za noc, odesílá se 110 denně, fronta rostla a starší
-            # koncepty se nedostávaly na řadu (odesílá se od nejnovějších).
-            # 6 oborů × 10 + e-shopy 25 + Slovensko 14 ≈ 100 za noc, takže se
-            # fronta postupně vyprázdní. Až bude prázdná (nebo se zvedne strop
-            # odesílání), zvednout přes repo proměnnou CZ_MAX_TOTAL
-            # (Settings → Variables); hodnota 0 = bez stropu jako dřív.
-            # 9. 12. 2026: strop podle odezvy oboru. Pět nejlépe odpovídajících
-            # oborů smí 15 draftů za noc, ostatní 10: 5 × 15 + 10 = 85, tedy
-            # přesně tolik, kolik se denně odešle (110 minus 25 e-shopů).
-            # Proměnná CZ_MAX_TOTAL dál přebíjí všechno (0 = bez stropu).
-            case "${{ matrix.industry }}" in
-              # 11. 12. 2026: kavarna mezi obory se stropem 15, psycholog zpět na 10.
-              masaze|kvetinarstvi|pekarna|fyzioterapie|kavarna) STROP=15 ;;
-              *) STROP=10 ;;
+          # Jeden obor = jeden proces s vlastním limitem času. Limit je kratší
+          # než timeout jobu, aby proces skončil dřív, než se začnou pushovat
+          # dema a pozice (pozice se ukládá po každém městě, nic se neztratí).
+          spust_obor() {
+            local obor="$1" strop limit=80m
+            case "$obor" in
+              *_sk) strop=10; limit=25m ;;                # odesílá se 20 denně
+              *_fr) strop=8; limit=25m ;;                 # odesílá se 15 denně
+              *_se|*_fi) strop=7; limit=25m ;;            # odesílá se 10 denně
+              eshop) strop=25; limit=40m ;;               # bez dem, vypnuto přes ESHOP_ENABLED
+              # České obory: 25. 12. 2026 strop 20 (dřív 15/10). Fronta je
+              # prázdná a odesílač smí 110 denně. CZ_MAX_TOTAL přebíjí (0 = bez stropu).
+              *) strop="${CZ_MAX_TOTAL:-20}" ;;
             esac
-            STROP="${{ vars.CZ_MAX_TOTAL || '' }}${{ vars.CZ_MAX_TOTAL && ' ' || '' }}$STROP"
-            STROP="${STROP%% *}"
-            python3 run_all_cities.py --industry ${{ matrix.industry }} --target 14 --max-total "$STROP"
-          fi
+            local cil=5
+            case "$obor" in *_sk|*_fr|*_se|*_fi|eshop) ;; *) cil=14 ;; esac
+            timeout --kill-after=60s "$limit" python3 -u run_all_cities.py \
+              --industry "$obor" --target "$cil" --max-total "$strop"
+          }
+          IFS='+' read -ra OBORY <<< "${{ matrix.industry }}"
+          PIDY=()
+          for o in "${OBORY[@]}"; do
+            ( set +e; spust_obor "$o" 2>&1 | sed -u "s/^/[$o] /"; exit "${PIPESTATUS[0]}" ) &
+            PIDY+=("$!")
+          done
+          CHYBA=0
+          for i in "${!PIDY[@]}"; do
+            RC=0; wait "${PIDY[$i]}" || RC=$?
+            # 124 = vypršel čas, to je u velkých oborů normální konec.
+            if [ "$RC" -ne 0 ] && [ "$RC" -ne 124 ]; then
+              echo "::error::Obor ${OBORY[$i]} skončil chybou $RC"; CHYBA=1
+            fi
+          done
+          exit "$CHYBA"
 
       - name: Dopush zbylá dema
         # Dema se pushují dávkově (max 1× za 10 min kvůli limitu buildů GitHub Pages).
@@ -438,7 +436,6 @@ jobs:
         run: |
           python3 - <<'PY'
           import subprocess
-          industry = "${{ matrix.industry }}"
           DIRS = {
             'restaurace':'demos','kavarna':'demos-kavarny','pekarna':'demos-pekarna',
             'kvetinarstvi':'demos-kvetinarstvi','penzion':'demos-penziony',
@@ -458,17 +455,18 @@ jobs:
             'masaze_fi':'demos-masaze-fi',
             'eshop': None,
           }
-          d = DIRS[industry]
-          if d is None:
-              print(f"Obor {industry} nemá dema – není co pushovat.")
-              raise SystemExit(0)
-          subprocess.run(['git','-C',d,'add','-A'], check=False)
-          r = subprocess.run(['git','-C',d,'commit','-m',f'Dopush dem ({industry})'],
-                             capture_output=True, text=True)
-          print(r.stdout.strip() or r.stderr.strip())
-          p = subprocess.run(['git','-C',d,'push','origin','master'],
-                             capture_output=True, text=True)
-          print(p.stdout.strip() or p.stderr.strip() or 'push OK')
+          for industry in "${{ matrix.industry }}".split("+"):
+              d = DIRS[industry]
+              if d is None:
+                  print(f"Obor {industry} nemá dema – není co pushovat.")
+                  continue
+              subprocess.run(['git','-C',d,'add','-A'], check=False)
+              r = subprocess.run(['git','-C',d,'commit','-m',f'Dopush dem ({industry})'],
+                                 capture_output=True, text=True)
+              print(r.stdout.strip() or r.stderr.strip())
+              p = subprocess.run(['git','-C',d,'push','origin','master'],
+                                 capture_output=True, text=True)
+              print(p.stdout.strip() or p.stderr.strip() or 'push OK')
           PY
 
       - name: Ulož pozici v seznamu měst
@@ -480,7 +478,8 @@ jobs:
             echo "Žádná změna pozice k uložení."
             exit 0
           fi
-          echo "Ukládám pozici: $(cat state/${{ matrix.industry }}.txt 2>/dev/null)"
+          IFS='+' read -ra OBORY <<< "${{ matrix.industry }}"
+          for o in "${OBORY[@]}"; do echo "Ukládám pozici $o: $(cat "state/$o.txt" 2>/dev/null)"; done
           git add state/
           git commit -m "Pozice v seznamu měst: ${{ matrix.industry }}"
           # Druhý obor běží ve vlastním checkoutu, proto rebase před pushem.
@@ -503,7 +502,6 @@ jobs:
         run: |
           python3 - <<'PY'
           import subprocess, sys
-          industry = "${{ matrix.industry }}"
           DIRS = {
             'restaurace':'demos','kavarna':'demos-kavarny','pekarna':'demos-pekarna',
             'kvetinarstvi':'demos-kvetinarstvi','penzion':'demos-penziony',
@@ -523,15 +521,19 @@ jobs:
             'masaze_fi':'demos-masaze-fi',
             'eshop': None,
           }
-          d = DIRS[industry]
-          if d is None:
-              print(f"Obor {industry} nemá dema – není co ověřovat.")
-              sys.exit(0)
-          out = subprocess.run(['git','-C',d,'log','origin/master..HEAD','--oneline'],
-                               capture_output=True, text=True).stdout.strip()
-          if out:
-              print(f"::error::{len(out.splitlines())} dem zůstalo nepushnutých -> "
-                    f"budou 404 a sender je přeskočí:\n{out}")
+          chyba = False
+          for industry in "${{ matrix.industry }}".split("+"):
+              d = DIRS[industry]
+              if d is None:
+                  print(f"Obor {industry} nemá dema – není co ověřovat.")
+                  continue
+              out = subprocess.run(['git','-C',d,'log','origin/master..HEAD','--oneline'],
+                                   capture_output=True, text=True).stdout.strip()
+              if out:
+                  print(f"::error::{industry}: {len(out.splitlines())} dem zůstalo nepushnutých -> "
+                        f"budou 404 a sender je přeskočí:\n{out}")
+                  chyba = True
+          if chyba:
               sys.exit(1)
           print("OK: všechna vygenerovaná dema jsou nahraná na GitHub Pages.")
           PY
