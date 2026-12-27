@@ -129,6 +129,15 @@ jobs:
             echo "Je $HODINA h UTC — mimo odesílací okno (5–18 UTC), neodesílám."
             echo "odesilat=false" >> "$GITHUB_OUTPUT"
           fi
+          # 27. 12. 2026: o svátcích se neposílá (o Vánocích si lidé stěžovali).
+          # Pozdější zápis do GITHUB_OUTPUT přebíjí dřívější. Ruční běh platí vždy.
+          if [ "$UDALOST" != "workflow_dispatch" ]; then
+            case "$(date -u +%m-%d)" in
+              01-01|05-01|05-08|07-05|07-06|09-28|10-28|11-17|12-24|12-25|12-26)
+                echo "Svátek — neodesílám."
+                echo "odesilat=false" >> "$GITHUB_OUTPUT" ;;
+            esac
+          fi
 
       # ── Noční generace se spouští odsud ──
       # Vlastní cron generace GitHub buď vynechal (26. 11. třetí den po sobě),

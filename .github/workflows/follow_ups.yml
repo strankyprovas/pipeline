@@ -112,6 +112,12 @@ jobs:
         run: |
           set -euo pipefail
           FLAGS="--days 5 --max-days 30 --limit $LIMIT --limit2 15 --delay 45 --reply-window-days $WINDOW"
+          # O svátcích jen dopočítat odpovědi, připomínky počkají na další den.
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            case "$(date -u +%m-%d)" in
+              01-01|05-01|05-08|07-05|07-06|09-28|10-28|11-17|12-24|12-25|12-26) echo "Svátek — připomínky neposílám."; SYNC_ONLY=true ;;
+            esac
+          fi
           if [ "$SYNC_ONLY" = "true" ]; then
             # Dopočet historie odpovědí: žádné odesílání, jen doplnit Sheet.
             FLAGS="$FLAGS --sync-only"
