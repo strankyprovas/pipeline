@@ -347,6 +347,8 @@ def get_followup_candidates(sheet, days: int = 5, max_days: int = 30) -> list[di
             days_ago = (datetime.now() - datum).days
             if _jen_asistent_kontakt(r):
                 continue
+            if not str(r.get("Název") or "").strip():
+                continue    # bez názvu by předmět končil „pro “
             candidates.append({
                 "name":     r.get("Název", ""),
                 "email":    r.get("Email", ""),
@@ -665,6 +667,8 @@ def get_followup2_candidates(sheet, days: int = 9, max_days: int = 45) -> list[d
         if datum < cutoff and datum >= oldest:
             if _jen_asistent_kontakt(r):
                 continue
+            if not str(r.get("Název") or "").strip():
+                continue    # bez názvu by předmět končil „pro “
             out.append({
                 "name":     r.get("Název", ""),
                 "email":    r.get("Email", ""),

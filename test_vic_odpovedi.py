@@ -31,6 +31,7 @@ ted = datetime.now()
 r = lambda e, v, **k: {"Email": e, "Název": e, "AB Varianta": v, "Odvětví": "kavarna", "Demo URL": "https://x.cz/", **k}
 cf._records = lambda s: [
     r("w@x.cz", "osobní", Stav="osloveno", **{"Datum emailu": (ted - timedelta(days=7)).strftime("%d.%m.%Y %H:%M")}),
+    {**r("bez@x.cz", "osobní", Stav="osloveno", **{"Datum emailu": (ted - timedelta(days=7)).strftime("%d.%m.%Y %H:%M")}), "Název": ""},
     r("a@x.cz", "asistent-eshop", Stav="osloveno", **{"Datum emailu": (ted - timedelta(days=7)).strftime("%d.%m.%Y %H:%M")}),
     r("w2@x.cz", "agentura", Stav="follow_up_odesl", **{"Datum follow-up": (ted - timedelta(days=12)).strftime("%d.%m.%Y")}),
     r("a2@x.cz", "asistent", Stav="follow_up_odesl", **{"Datum follow-up": (ted - timedelta(days=12)).strftime("%d.%m.%Y")})]
