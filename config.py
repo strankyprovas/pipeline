@@ -191,6 +191,13 @@ NEVER_CONTACT_EMAILS = [
     "logopedie.petrova@gmail.com",  # logopedie Petrová — stránky neřeší (23. 12.)
     "mico.kamen@stonline.sk",  # nedoručitelná adresa (23. 12.)
     "ekonomiservis@stonline.sk",  # nedoručitelná adresa (23. 12.)
+    "chlupovi.pv@seznam.cz",  # penzion, „Odhlásit“ (28. 12.)
+    "volansky.m@gmail.com",  # SK kvetinárstvo, nechce (27. 12.)
+    "eva@kryzs.cz",  # nemá zájem (27. 12.)
+    "jaromir.steidl@tiscali.cz",  # nechce (28. 12.)
+    "sobulm@seznam.cz",  # zubní, nic nechce (28. 12.)
+    "info@masazemnisek.cz",  # nemá zájem (28. 12.)
+    "pavla.boudova@email.cz",  # masáže už nedělá (28. 12.)
 ]
 
 # Slova v názvu podniku, která se NESHODUJÍ s cíleným oborem → scraper vrátil
